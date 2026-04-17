@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Part Platform Standalone</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #0b1220;
+      --card: #0b1220;
+      --card-2: #111827;
+      --line: #1f2937;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --good: #10b981;
+      --warn: #f59e0b;
+      --violet: #8b5cf6;
+      --fuchsia: #d946ef;
+      --cyan: #22d3ee;
+      --red: #ef4444;
+      --green: #39ff14;
+      --pad: #d100d7;
+      --grid-bg: #31364a;
+      --border: #334155;
+      --shadow: 0 20px 50px rgba(0,0,0,.35);
+      --radius: 24px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button, input, textarea, select { font: inherit; }
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15,23,42,.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #111827, #0b1220);
+      border: 1px solid var(--line);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .brand-title { font-size: 26px; font-weight: 700; letter-spacing: -.03em; }
+    .brand-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+    .pill {
+      background: rgba(255,255,255,.05);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 12px;
+      white-space: nowrap;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 20px;
+      min-height: 0;
+      width: 100%;
+    }
+    .sidebar, .panel, .module-shell {
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .sidebar {
+      padding: 18px;
+      height: calc(100vh - 110px);
+      position: sticky;
+      top: 90px;
+      overflow: auto;
+    }
+    .nav-group { display: grid; gap: 10px; }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--line);
+      background: #0a1020;
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 18px;
+      cursor: pointer;
+      transition: .18s ease;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .nav-btn:hover { background: #111827; }
+    .nav-btn.active {
+      border-color: rgba(56,189,248,.45);
+      background: #162033;
+      box-shadow: inset 0 0 0 1px rgba(56,189,248,.18);
+    }
+    .nav-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,.04);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .main { min-width: 0; }
+    .module-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .module-title { font-size: 26px; font-weight: 700; letter-spacing: -.03em; }
+    .module-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .grid { display: grid; gap: 18px; }
+    .stats { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .card {
+      background: linear-gradient(180deg, var(--card), var(--card-2));
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      letter-spacing: -.02em;
+    }
+    .meta { color: var(--muted); font-size: 13px; }
+    .stat-value { font-size: 34px; font-weight: 700; margin-top: 6px; }
+    .dashboard-grid {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 1.18fr .82fr;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .toolbar-left, .toolbar-right { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #111827;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: .18s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn:hover { background: #162033; }
+    .btn.primary { background: #f8fafc; color: #0f172a; border-color: transparent; }
+    .btn.primary:hover { background: white; }
+    .btn.success { background: #059669; border-color: #059669; }
+    .btn.success:hover { background: #10b981; }
+    .btn.danger { background: rgba(239,68,68,.12); color: #fca5a5; border-color: rgba(239,68,68,.25); }
+    .input, .select, .textarea {
+      width: 100%;
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 13px;
+      outline: none;
+    }
+    .textarea { min-height: 110px; resize: vertical; }
+    .input::placeholder, .textarea::placeholder { color: #64748b; }
+    .record-list { display: grid; gap: 12px; max-height: 900px; overflow: auto; padding-right: 2px; }
+    .record {
+      border: 1px solid var(--line);
+      background: #0a1020;
+      border-radius: 22px;
+      padding: 16px;
+      cursor: pointer;
+      transition: .18s ease;
+    }
+    .record:hover { background: #111827; }
+    .record.active { border-color: rgba(56,189,248,.45); background: #162033; }
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .record-title { font-size: 18px; font-weight: 700; margin-top: 10px; }
+    .record-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .tag-row, .toggle-grid, .detail-grid, .pin-grid {
+      display: grid;
+      gap: 10px;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; margin-top: 12px; }
+    .tag {
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color: var(--muted);
+    }
+    .status-tag {
+      border: 0;
+      color: white;
+    }
+    .status-NEW { background: #334155; }
+    .status-IN\ PROGRESS { background: #d97706; }
+    .status-CHECKED { background: #0284c7; }
+    .status-LINKED { background: #7c3aed; }
+    .status-VERIFIED { background: #059669; }
+    .status-APPROVED { background: #15803d; }
+    .status-EXPORTED { background: #3f3f46; }
+    .detail-grid { grid-template-columns: 1fr 1fr; }
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin: 0 0 7px;
+      letter-spacing: .03em;
+    }
+    .checkbox-row {
+      border: 1px solid var(--line);
+      background: #111827;
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .checkbox-row input { transform: scale(1.1); }
+    .viewer-card {
+      height: calc(100vh - 170px);
+      padding: 14px;
+    }
+    .viewer-frame {
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: #0b1220;
+    }
+    .symbol-layout {
+      display: grid;
+      grid-template-columns: .68fr 1.95fr .72fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .symbol-preview {
+      height: 980px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: #0b1220;
+      overflow: hidden;
+      position: relative;
+    }
+    .symbol-preview svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    .symbol-preview svg:active {
+      cursor: grabbing;
+    }
+    .symbol-hint {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .symbol-handle {
+      cursor: pointer;
+    }
+
+    .pin-list { display: grid; gap: 8px; max-height: 300px; overflow: auto; }
+    .symbol-shape-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .pin-item {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #0a1020;
+      padding: 12px;
+      cursor: pointer;
+    }
+    .pin-item.active { border-color: rgba(56,189,248,.45); background: #162033; }
+    .code {
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      border: 1px solid var(--line);
+      background: #0b1220;
+      border-radius: 18px;
+      padding: 14px;
+      max-height: 300px;
+      overflow: auto;
+    }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 18px;
+    }
+    .notice {
+      border: 1px solid var(--line);
+      background: #111827;
+      border-radius: 18px;
+      padding: 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    @media (max-width: 1280px) {
+      .stats, .dashboard-grid, .symbol-layout, .settings-grid { grid-template-columns: 1fr; }
+      .viewer-card { height: 780px; }
+    }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { height: auto; position: static; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .viewer-card { height: 640px; }
+    }
+  
+    .viewer-shell{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;height:calc(100vh - 170px);}
+    .viewer-sidebar{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:24px;padding:18px;overflow:auto;min-height:0;}
+    .viewer-main{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;min-height:0;}
+    .viewer-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--line);border-radius:18px;background:rgba(17,24,39,.92);margin-bottom:12px;}
+    .viewer-wrap-inline{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:22px;min-height:0;height:100%;}
+    .viewer-wrap-inline canvas,.viewer-wrap-inline #stepViewerHost{width:100%;height:100%;display:block;}
+    .viewer-dropzone{margin-top:14px;border:1px dashed #5b647f;border-radius:16px;padding:16px;background:rgba(255,255,255,0.02);transition:.2s ease;}
+    .viewer-dropzone.dragover{border-color:var(--accent);background:rgba(53,243,255,0.08);}
+    .viewer-readout{display:grid;gap:8px;font-size:13px;color:var(--muted);margin-top:12px;}
+    .viewer-list{display:grid;gap:6px;max-height:260px;overflow:auto;padding-right:4px;}
+    .viewer-canvas{cursor:grab;}
+    .viewer-canvas.dragging{cursor:grabbing;}
+    .viewer-hint,.viewer-status{position:absolute;background:rgba(17,24,39,.92);border:1px solid var(--line);padding:10px 12px;border-radius:12px;color:var(--muted);font-size:12px;}
+    .viewer-hint{right:12px;bottom:12px;max-width:300px;}
+    .viewer-status{left:12px;bottom:12px;max-width:380px;}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-badge">PP</div>
+          <div>
+            <div class="brand-title">PART PLATFORM</div>
+            <div class="brand-sub">LOCAL PART AUTHORING / VALIDATION WORKFLOW</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <div class="pill">STANDALONE HTML</div>
+          <div class="pill" id="activeModulePill">DASHBOARD</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="sidebar">
+        <div class="nav-group">
+          <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">DB</span><span>DASHBOARD</span></button>
+          <button class="nav-btn" data-view="symbol"><span class="nav-icon">SY</span><span>SYMBOL CREATOR</span></button>
+          <button class="nav-btn" data-view="footprint"><span class="nav-icon">FP</span><span>FOOTPRINT VIEWER</span></button>
+          <button class="nav-btn" data-view="step"><span class="nav-icon">3D</span><span>STEP VIEWER</span></button>
+          <button class="nav-btn" data-view="settings"><span class="nav-icon">CF</span><span>SETTINGS</span></button>
+        </div>
+      </div>
+
+      <div class="main">
+        <div class="module-header">
+          <div>
+            <div class="module-title" id="moduleTitle">PART MANAGER DASHBOARD</div>
+            <div class="module-sub" id="moduleSub">PART RECORDS / STATUS / LINKING / JSON BACKUP</div>
+          </div>
+        </div>
+
+        <div id="dashboardView">
+          <div class="grid stats">
+            <div class="card"><div class="meta">APPROVED / EXPORTED</div><div class="stat-value" id="statApproved">0</div></div>
+            <div class="card"><div class="meta">VERIFIED</div><div class="stat-value" id="statVerified">0</div></div>
+            <div class="card"><div class="meta">LINKED PARTS</div><div class="stat-value" id="statLinked">0</div></div>
+            <div class="card"><div class="meta">MISSING SYMBOL</div><div class="stat-value" id="statMissingSymbol">0</div></div>
+          </div>
+
+          <div class="dashboard-grid" style="margin-top:18px;">
+            <div class="card">
+              <div class="toolbar">
+                <div class="toolbar-left">
+                  <button class="btn primary" id="newPartBtn">NEW PART</button>
+                  <label class="btn">IMPORT JSON<input type="file" id="importJsonInput" accept="application/json,.json"></label>
+                  <button class="btn" id="exportJsonBtn">EXPORT JSON</button>
+                </div>
+                <div class="toolbar-right">
+                  <input class="input" id="searchInput" placeholder="SEARCH NAME / MPN / NOTES" style="width:300px;">
+                  <select class="select" id="statusFilter" style="width:160px;">
+                    <option value="ALL">ALL</option>
+                    <option value="IN PROGRESS">ACTIVE</option>
+                    <option value="VERIFIED">VERIFIED</option>
+                    <option value="APPROVED">APPROVED</option>
+                  </select>
+                </div>
+              </div>
+              <div class="record-list" id="recordList"></div>
+            </div>
+
+            <div class="card">
+              <div class="toolbar">
+                <div>
+                  <h3 style="margin:0">PART DETAIL</h3>
+                  <div class="meta">EDIT THE SELECTED RECORD</div>
+                </div>
+                <div id="detailStatusWrap"></div>
+              </div>
+
+              <div class="detail-grid">
+                <div class="field"><label>PART NAME</label><input class="input" id="partNameInput"></div>
+                <div class="field"><label>MPN</label><input class="input" id="mpnInput"></div>
+                <div class="field"><label>CATEGORY</label><input class="input" id="categoryInput"></div>
+                <div class="field"><label>STATUS</label><select class="select" id="statusInput"></select></div>
+              </div>
+
+              <div class="toggle-grid" style="margin-top:14px;">
+                <label class="checkbox-row"><span>SYMBOL ATTACHED</span><input type="checkbox" id="symbolAttached"></label>
+                <label class="checkbox-row"><span>FOOTPRINT ATTACHED</span><input type="checkbox" id="footprintAttached"></label>
+                <label class="checkbox-row"><span>STEP ATTACHED</span><input type="checkbox" id="stepAttached"></label>
+                <label class="checkbox-row"><span>ASSETS LINKED</span><input type="checkbox" id="linkedAttached"></label>
+              </div>
+
+              <div class="grid" style="margin-top:14px;">
+                <div class="field"><label>SYMBOL FILE</label><input class="input" id="symbolFileInput" placeholder="SYMBOL FILE NAME OR PATH"></div>
+                <div class="field"><label>FOOTPRINT FILE</label><input class="input" id="footprintFileInput" placeholder="FOOTPRINT FILE NAME OR PATH"></div>
+                <div class="field"><label>STEP FILE</label><input class="input" id="stepFileInput" placeholder="STEP FILE NAME OR PATH"></div>
+              </div>
+
+              <div class="field" style="margin-top:14px;"><label>NOTES</label><textarea class="textarea" id="notesInput"></textarea></div>
+
+              <div class="toolbar" style="margin-top:14px; margin-bottom:0;">
+                <div class="toolbar-left">
+                  <button class="btn success" id="savePartBtn">SAVE</button>
+                  <button class="btn danger" id="deletePartBtn">DELETE</button>
+                </div>
+                <div class="toolbar-right">
+                  <button class="btn" id="openSymbolBtn">OPEN SYMBOL CREATOR</button>
+                  <button class="btn" id="openFootprintBtn">OPEN FOOTPRINT VIEWER</button>
+                  <button class="btn" id="openStepBtn">OPEN STEP VIEWER</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="symbolView" style="display:none;">
+          <div class="symbol-layout">
+            <div class="card">
+              <h3>SYMBOL INFO</h3>
+              <div class="grid">
+                <div class="field"><label>SYMBOL NAME</label><input class="input" id="symbolNameInput"></div>
+                <div class="field"><label>REFERENCE</label><input class="input" id="referenceInput"></div>
+                <div class="field"><label>VALUE</label><input class="input" id="valueInput"></div>
+<div class="symbol-shape-grid">
+                  <div class="field"><label>BODY SHAPE</label><select class="select" id="shapeInput"></select></div>
+                  <div class="field"><label>PIN LENGTH (MM)</label><input class="input" id="pinLengthInput" type="number" min="0.25" step="0.01"></div>
+                  <div class="field"><label>BODY WIDTH (MM)</label><input class="input" id="bodyWidthInput" type="number" min="2.54" step="0.01"></div>
+                  <div class="field"><label>BODY HEIGHT (MM)</label><input class="input" id="bodyHeightInput" type="number" min="2.54" step="0.01"></div>
+                  <div class="field"><label>BODY FILL</label><select class="select" id="fillStyleInput"></select></div>
+                </div>
+                <button class="btn" data-add-pin="left">ADD LEFT PIN</button>
+                <button class="btn" data-add-pin="right">ADD RIGHT PIN</button>
+                <button class="btn" data-add-pin="top">ADD TOP PIN</button>
+                <button class="btn" data-add-pin="bottom">ADD BOTTOM PIN</button>
+                <button class="btn success" id="saveSymbolToPartBtn">SAVE SYMBOL TO PART</button>
+                <button class="btn primary" id="exportSymbolBtn">EXPORT .KICAD_SYM</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>LIVE SYMBOL PREVIEW</h3>
+              <div class="symbol-preview">
+                <svg viewBox="0 0 800 800" id="symbolSvg"></svg>
+              </div>
+              <div class="symbol-hint">DRAG THE WHITE BODY HANDLES TO RESIZE. DRAG PIN END HANDLES TO CHANGE PIN LENGTH AND PIN POSITION.</div>
+            </div>
+
+            <div class="grid">
+              <div class="card">
+                <h3>PIN EDITOR</h3>
+                <div class="grid">
+                  <div class="field"><label>PIN NAME</label><input class="input" id="pinNameInput"></div>
+                  <div class="field"><label>PIN NUMBER</label><input class="input" id="pinNumberInput"></div>
+                  <div class="field"><label>SIDE</label><select class="select" id="pinSideInput"></select></div>
+                  <div class="field"><label>ELECTRICAL TYPE</label><select class="select" id="pinTypeInput"></select></div>
+                  <button class="btn danger" id="removePinBtn">REMOVE PIN</button>
+                </div>
+              </div>
+              <div class="card">
+                <h3>PIN LIST</h3>
+                <div class="pin-list" id="pinList"></div>
+              </div>
+              <div class="card">
+                <h3>GRAPHICS</h3>
+                <div class="grid">
+                  <button class="btn" id="addHLineBtn">ADD H LINE</button>
+                  <button class="btn" id="addVLineBtn">ADD V LINE</button>
+                  <button class="btn danger" id="removeGraphicBtn">REMOVE GRAPHIC</button>
+                </div>
+                <div class="pin-list" id="graphicList" style="margin-top:12px;"></div>
+              </div>
+</div>
+          </div>
+        </div>
+
+        
+        <div id="footprintView" style="display:none;">
+          <div class="viewer-shell">
+            <div class="viewer-sidebar">
+              <h3>KICAD FOOTPRINT VIEWER</h3>
+              <div class="meta">OPEN A <code>.KICAD_MOD</code> FILE OR LET THE APP TRY TO LOAD THE SELECTED PART'S FOOTPRINT.</div>
+              <div class="viewer-dropzone" id="fpvDropzone">
+                <label class="btn" for="fpvFileInput">OPEN FOOTPRINT / FOLDER</label>
+                <input id="fpvFileInput" type="file" accept=".kicad_mod,.txt" multiple webkitdirectory directory style="display:none;">
+                <div class="meta" style="margin-top:10px;">IN PURE LOCAL FILE MODE, AUTO-LOAD MAY BE BLOCKED. MANUAL OPEN STILL WORKS.</div>
+              </div>
+              <div class="viewer-readout">
+                <div>FILE: <span class="pill" id="fpvFileName">NONE</span></div>
+                <div>REQUESTED: <span class="pill" id="fpvRequestedFile">NONE</span></div>
+                <div id="fpvSummary">PADS: 0</div>
+                <div id="fpvSummary2">GRAPHICS: 0</div>
+                <div id="fpvSummary3">TEXT: 0</div>
+              </div>
+              <div class="section">
+                <div class="row"><label for="fpvSearch">SEARCH</label><input class="input" id="fpvSearch" type="text" placeholder="FILTER FOOTPRINTS" style="width:170px;"></div>
+                <div class="viewer-list" id="fpvLibraryList"></div>
+              </div>
+              <div class="section">
+                <div class="row"><label for="fpvShowPads">SHOW PADS</label><input id="fpvShowPads" type="checkbox" checked></div>
+                <div class="row"><label for="fpvShowGraphics">SHOW GRAPHICS</label><input id="fpvShowGraphics" type="checkbox" checked></div>
+                <div class="row"><label for="fpvShowHoles">SHOW DRILLS</label><input id="fpvShowHoles" type="checkbox" checked></div>
+                <div class="row"><label for="fpvShowPadNums">SHOW PAD NUMBERS</label><input id="fpvShowPadNums" type="checkbox" checked></div>
+                <div class="row"><label for="fpvShowText">SHOW REF / VALUE</label><input id="fpvShowText" type="checkbox" checked></div>
+                <div class="row"><label for="fpvShowGrid">SHOW GRID</label><input id="fpvShowGrid" type="checkbox" checked></div>
+              </div>
+              <div class="section">
+                <button class="btn" id="fpvFitBtn">FIT VIEW</button>
+                <button class="btn" id="fpvResetBtn">RESET</button>
+                <button class="btn" id="fpvLoadSelectedBtn">LOAD SELECTED PART</button>
+                <div class="viewer-readout" id="fpvStatus"><div>ZOOM: 1.00 PX/MM</div><div>OFFSET: 0.0, 0.0</div></div>
+              </div>
+            </div>
+            <div class="viewer-main">
+              <div class="viewer-toolbar">
+                <span class="pill">PAN: DRAG</span>
+                <span class="pill">ZOOM: MOUSE WHEEL</span>
+                <span class="pill">FIT: BUTTON OR DOUBLE CLICK</span>
+              </div>
+              <div class="viewer-wrap-inline">
+                <canvas id="fpvCanvas" class="viewer-canvas"></canvas>
+                <div class="viewer-hint">IF THE SELECTED FILE DOES NOT AUTO-LOAD, USE OPEN FOOTPRINT / FOLDER.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="stepView" style="display:none;">
+          <div class="viewer-shell">
+            <div class="viewer-sidebar">
+              <h3>STEP VIEWER</h3>
+              <div class="meta">OPEN A STEP FILE OR LET THE APP TRY TO LOAD THE SELECTED PART'S STEP MODEL.</div>
+              <div class="viewer-dropzone" id="stvDropzone">
+                <label class="btn" for="stvFileInput">OPEN STEP FILE</label>
+                <input id="stvFileInput" type="file" accept=".step,.stp,.STEP,.STP" style="display:none;">
+                <div class="meta" style="margin-top:10px;">IN PURE LOCAL FILE MODE, AUTO-LOAD MAY BE BLOCKED. MANUAL OPEN STILL WORKS.</div>
+              </div>
+              <div class="viewer-readout">
+                <div>FILE: <span class="pill" id="stvFileName">NONE</span></div>
+                <div>REQUESTED: <span class="pill" id="stvRequestedFile">NONE</span></div>
+                <div id="stvSummary">TRIANGLES: 0</div>
+                <div id="stvSummary2">MESHES: 0</div>
+                <div id="stvSummary3">STATUS: STARTING</div>
+              </div>
+              <div class="section">
+                <div class="row"><label for="stvAutoRotate">AUTO ROTATE</label><input id="stvAutoRotate" type="checkbox"></div>
+                <div class="row"><label for="stvShowEdges">SHOW EDGES</label><input id="stvShowEdges" type="checkbox" checked></div>
+                <div class="row"><label for="stvShowGrid">SHOW GRID</label><input id="stvShowGrid" type="checkbox" checked></div>
+              </div>
+              <div class="section">
+                <div class="row"><span>MODEL ROTATE X</span><span id="stvRotXVal">0°</span></div><input id="stvRotX" type="range" min="0" max="360" value="0">
+                <div class="row"><span>MODEL ROTATE Y</span><span id="stvRotYVal">0°</span></div><input id="stvRotY" type="range" min="0" max="360" value="0">
+                <div class="row"><span>MODEL ROTATE Z</span><span id="stvRotZVal">0°</span></div><input id="stvRotZ" type="range" min="0" max="360" value="0">
+              </div>
+              <div class="section">
+                <button class="btn" id="stvFitBtn">FIT VIEW</button>
+                <button class="btn" id="stvResetBtn">RESET VIEW</button>
+                <button class="btn" id="stvHomeBtn">RESET MODEL</button>
+                <button class="btn" id="stvLoadSelectedBtn">LOAD SELECTED PART</button>
+                <div class="viewer-readout" id="stvCameraInfo"><div>ZOOM: 1.00</div><div>CAMERA: READY</div></div>
+              </div>
+            </div>
+            <div class="viewer-main">
+              <div class="viewer-toolbar">
+                <span class="pill">360° ORBIT</span>
+                <span class="pill">PAN</span>
+                <span class="pill">ZOOM</span>
+                <span class="pill" id="stvLoadingText">STARTING</span>
+              </div>
+              <div class="viewer-wrap-inline">
+                <div id="stepViewerHost"></div>
+                <div class="viewer-status" id="stvStatusBox">INITIALIZING...</div>
+                <div class="viewer-hint">IF AUTO-LOAD FAILS, USE OPEN STEP FILE.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+        <div id="settingsView" style="display:none;">
+          <div class="settings-grid">
+            <div class="card">
+              <h3>PLATFORM SETTINGS</h3>
+              <div class="field"><label>LOCAL ROOT URL / SERVER PATH</label><input class="input" id="rootPathInput"></div>
+              <div class="notice" style="margin-top:14px;">POINT THIS TO THE SAME LOCATION YOU SERVE WITH <b>PYTHON3 -M HTTP.SERVER 8000</b>. EXAMPLE: <b>HTTP://LOCALHOST:8000/APP/</b></div>
+            </div>
+            <div class="card">
+              <h3>MODULE STATUS</h3>
+              <div class="grid">
+                <div class="notice">DASHBOARD IS LIVE INSIDE THIS STANDALONE HTML FILE.</div>
+                <div class="notice">SYMBOL CREATOR IS LIVE INSIDE THIS STANDALONE HTML FILE.</div>
+                <div class="notice">FOOTPRINT VIEWER LOADS THE LINKED HTML TOOL IN AN IFRAME.</div>
+                <div class="notice">STEP VIEWER LOADS THE LINKED HTML TOOL IN AN IFRAME.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  
+  <script src="https://cdn.jsdelivr.net/npm/three@0.138.3/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.138.3/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/occt-import-js@0.0.22/dist/occt-import-js.js"></script>
+
+  <script>
+
+    const STORAGE_KEY = 'PART_PLATFORM_STANDALONE_RECORDS_V1';
+    const SETTINGS_KEY = 'PART_PLATFORM_STANDALONE_SETTINGS_V1';
+    const statusOrder = ['NEW','IN PROGRESS','CHECKED','LINKED','VERIFIED','APPROVED','EXPORTED'];
+    const typeOptions = ['input','output','bidirectional','passive','power_in','power_out','open_collector','open_emitter','no_connect'];
+    const defaultPins = [
+      { id: '1', number: '1', name: 'VCC', side: 'left', type: 'power_in' },
+      { id: '2', number: '2', name: 'GND', side: 'left', type: 'power_in' },
+      { id: '3', number: '3', name: 'IN', side: 'right', type: 'input' },
+      { id: '4', number: '4', name: 'OUT', side: 'right', type: 'output' },
+    ];
+    const initialParts = [
+      { id: 'P-001', name: 'USBLC6-2SC6', mpn: 'USBLC6-2SC6', category: 'ESD', symbol: true, footprint: true, step: true, linked: true, status: 'VERIFIED', notes: 'PINOUT MATCHED. 3D ORIENTATION CHECKED.', lastUpdated: 'TODAY', symbolFile: 'USBLC6-2SC6.kicad_sym', footprintFile: 'SOT23-6_ESD.kicad_mod', stepFile: 'USBLC6-2SC6.step' },
+      { id: 'P-002', name: 'W25Q32 FLASH', mpn: 'AT25SF321B-SSHB-T', category: 'MEMORY', symbol: false, footprint: true, step: false, linked: false, status: 'IN PROGRESS', notes: 'STOCKED REPLACEMENT PART. SYMBOL NOT BUILT YET.', lastUpdated: 'YESTERDAY', footprintFile: 'SOIC8_FLASH.kicad_mod', symbolFile: '', stepFile: '' },
+      { id: 'P-003', name: 'ARDUINO PRO MINI HEADER', mpn: 'CUSTOM-HEADER-34P', category: 'MODULE', symbol: false, footprint: true, step: true, linked: false, status: 'NEW', notes: 'FOOTPRINT IMPORTED. NEED SYMBOL DECISION.', lastUpdated: 'TODAY', symbolFile: '', footprintFile: 'Arduino_Pro_Mini_All_Pins.kicad_mod', stepFile: 'Arduino_Pro_Mini.step' },
+    ];
+
+    let state = {
+      view: 'dashboard',
+      parts: loadParts(),
+      selectedId: loadParts()[0]?.id || '',
+      search: '',
+      statusFilter: 'ALL',
+      rootPath: loadSettings().rootPath || 'http://localhost:8000/APP/',
+      symbol: {
+        name: 'NEW_SYMBOL',
+        reference: 'U',
+        value: 'NEW_SYMBOL',
+        description: 'CUSTOM SYMBOL CREATED OUTSIDE KICAD',
+        shape: 'rectangle',
+        pinLength: 1.27,
+        bodyWidth: 10.16,
+        bodyHeight: 15.24,
+        pins: JSON.parse(JSON.stringify(defaultPins)),
+        selectedPinId: '1',
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        dragMode: null,
+        graphics: [],
+        selectedGraphicId: '',
+      }
+    };
+
+    const el = {
+      moduleTitle: document.getElementById('moduleTitle'),
+      moduleSub: document.getElementById('moduleSub'),
+      activeModulePill: document.getElementById('activeModulePill'),
+      dashboardView: document.getElementById('dashboardView'),
+      symbolView: document.getElementById('symbolView'),
+      footprintView: document.getElementById('footprintView'),
+      stepView: document.getElementById('stepView'),
+      settingsView: document.getElementById('settingsView'),
+      statApproved: document.getElementById('statApproved'),
+      statVerified: document.getElementById('statVerified'),
+      statLinked: document.getElementById('statLinked'),
+      statMissingSymbol: document.getElementById('statMissingSymbol'),
+      recordList: document.getElementById('recordList'),
+      searchInput: document.getElementById('searchInput'),
+      statusFilter: document.getElementById('statusFilter'),
+      detailStatusWrap: document.getElementById('detailStatusWrap'),
+      partNameInput: document.getElementById('partNameInput'),
+      mpnInput: document.getElementById('mpnInput'),
+      categoryInput: document.getElementById('categoryInput'),
+      statusInput: document.getElementById('statusInput'),
+      symbolAttached: document.getElementById('symbolAttached'),
+      footprintAttached: document.getElementById('footprintAttached'),
+      stepAttached: document.getElementById('stepAttached'),
+      linkedAttached: document.getElementById('linkedAttached'),
+      symbolFileInput: document.getElementById('symbolFileInput'),
+      footprintFileInput: document.getElementById('footprintFileInput'),
+      stepFileInput: document.getElementById('stepFileInput'),
+      notesInput: document.getElementById('notesInput'),
+      footprintFrame: document.getElementById('footprintFrame'),
+      stepFrame: document.getElementById('stepFrame'),
+      rootPathInput: document.getElementById('rootPathInput'),
+      symbolNameInput: document.getElementById('symbolNameInput'),
+      referenceInput: document.getElementById('referenceInput'),
+      valueInput: document.getElementById('valueInput'),
+      shapeInput: document.getElementById('shapeInput'),
+      pinLengthInput: document.getElementById('pinLengthInput'),
+      bodyWidthInput: document.getElementById('bodyWidthInput'),
+      bodyHeightInput: document.getElementById('bodyHeightInput'),
+      fillStyleInput: document.getElementById('fillStyleInput'),
+      symbolSvg: document.getElementById('symbolSvg'),
+      pinNameInput: document.getElementById('pinNameInput'),
+      pinNumberInput: document.getElementById('pinNumberInput'),
+      pinSideInput: document.getElementById('pinSideInput'),
+      pinTypeInput: document.getElementById('pinTypeInput'),
+      pinList: document.getElementById('pinList'),
+      graphicList: document.getElementById('graphicList'),
+      addHLineBtn: document.getElementById('addHLineBtn'),
+      addVLineBtn: document.getElementById('addVLineBtn'),
+      removeGraphicBtn: document.getElementById('removeGraphicBtn'),
+    };
+
+    setup();
+    fpvInit();
+    stvInit();
+    render();
+
+    function loadParts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) && parsed.length ? parsed : JSON.parse(JSON.stringify(initialParts));
+      } catch {
+        return JSON.parse(JSON.stringify(initialParts));
+      }
+    }
+    function saveParts() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.parts)); }
+    function loadSettings() {
+      try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch { return {}; }
+    }
+    function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ rootPath: state.rootPath })); }
+    function stampUpdated() { return new Date().toLocaleString(); }
+    function nextPartId() {
+      const nums = state.parts.map(p => Number(String(p.id).replace(/[^0-9]/g, ''))).filter(n => Number.isFinite(n));
+      return 'P-' + String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, '0');
+    }
+    function selectedPart() {
+      return state.parts.find(p => p.id === state.selectedId) || state.parts[0] || null;
+    }
+    function filteredParts() {
+      return state.parts.filter(part => {
+        const matchesQuery = [part.id, part.name, part.mpn, part.category, part.notes].join(' ').toLowerCase().includes(state.search.toLowerCase());
+        const matchesStatus = state.statusFilter === 'ALL' ? true : part.status === state.statusFilter;
+        return matchesQuery && matchesStatus;
+      });
+    }
+    function metricCompletion(part) {
+      return Math.round(([part.symbol, part.footprint, part.step, part.linked].filter(Boolean).length / 4) * 100);
+    }
+    function statusClass(status) { return 'status-' + status; }
+    function badge(status) { return `<span class="tag status-tag ${statusClass(status)}">${status}</span>`; }
+    function escapeHtml(str) {
+      return String(str || '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+    }
+    function setup() {
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => {
+  if (btn.dataset.view === 'symbol') {
+    openSymbolCreatorFromSelectedPart();
+    return;
+  }
+  state.view = btn.dataset.view;
+  render();
+}));
+      el.searchInput.addEventListener('input', e => { state.search = e.target.value; renderDashboard(); });
+      el.statusFilter.addEventListener('change', e => { state.statusFilter = e.target.value; renderDashboard(); });
+      document.getElementById('newPartBtn').addEventListener('click', createPart);
+      document.getElementById('savePartBtn').addEventListener('click', saveSelectedPart);
+      document.getElementById('deletePartBtn').addEventListener('click', deleteSelectedPart);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (file) importJson(file);
+      });
+    
+document.getElementById('openSymbolBtn').addEventListener('click', openSymbolCreatorFromSelectedPart);
+document.getElementById('openFootprintBtn').addEventListener('click', openFootprintViewer);
+document.getElementById('openStepBtn').addEventListener('click', openStepViewer);
+document.getElementById('openStepExternalBtn')?.addEventListener('click', openStepViewer);
+document.getElementById('reloadStepFrameBtn')?.addEventListener('click', () => {
+  const url = buildStepViewerUrl();
+  const stepFrameStatus = document.getElementById('stepFrameStatus');
+  if (stepFrameStatus) stepFrameStatus.textContent = 'RELOADING STEP VIEWER';
+  el.stepFrame.src = url;
+});
+el.stepFrame?.addEventListener('load', () => {
+  const stepFrameStatus = document.getElementById('stepFrameStatus');
+  if (stepFrameStatus) stepFrameStatus.textContent = 'STEP FRAME LOADED';
+});
+
+['symbolAttached','footprintAttached','stepAttached','linkedAttached'].forEach(id => {
+  document.getElementById(id).addEventListener('change', syncSelectedFromForm);
+});
+      el.statusInput.addEventListener('change', syncSelectedFromForm);
+      el.rootPathInput.addEventListener('input', e => { state.rootPath = e.target.value; saveSettings(); refreshViewerFrames(); });
+      el.symbolNameInput.addEventListener('input', e => { state.symbol.name = e.target.value; renderSymbol(); persistSymbolDraftToSelectedPart(); });
+      el.referenceInput.addEventListener('input', e => { state.symbol.reference = e.target.value; renderSymbol(); persistSymbolDraftToSelectedPart(); });
+      el.valueInput.addEventListener('input', e => { state.symbol.value = e.target.value; renderSymbol(); persistSymbolDraftToSelectedPart(); });
+      if (el.descriptionInput) el.descriptionInput.addEventListener('input', e => { state.symbol.description = e.target.value; renderSymbol(); persistSymbolDraftToSelectedPart(); });
+      el.shapeInput.addEventListener('change', e => { state.symbol.shape = e.target.value; renderSymbol(); persistSymbolDraftToSelectedPart(); });
+      el.pinLengthInput.addEventListener('blur', e => {
+        const newLen = clampNumber(e.target.value, 0.25, 25, 1.27);
+        const activePin = state.symbol.pins.find(p => p.id === state.symbol.selectedPinId) || state.symbol.pins[0];
+        state.symbol.pinLength = newLen;
+        if (activePin) {
+          state.symbol.selectedPinId = activePin.id;
+          state.symbol.selectedGraphicId = '';
+          state.symbol.pins = state.symbol.pins.map(pin =>
+            pin.id === activePin.id ? { ...pin, length: newLen } : pin
+          );
+        }
+        renderSymbol();
+        persistSymbolDraftToSelectedPart();
+      });
+      el.bodyWidthInput.addEventListener('blur', e => { state.symbol.bodyWidth = clampNumber(e.target.value, 2.54, 200, 10.16); renderSymbol(); persistSymbolDraftToSelectedPart(); });
+      el.bodyHeightInput.addEventListener('blur', e => { state.symbol.bodyHeight = clampNumber(e.target.value, 2.54, 200, 15.24); renderSymbol(); persistSymbolDraftToSelectedPart(); });
+      if (el.fillStyleInput) el.fillStyleInput.addEventListener('change', e => { state.symbol.fillStyle = e.target.value; renderSymbol(); persistSymbolDraftToSelectedPart(); });
+      document.querySelectorAll('[data-add-pin]').forEach(btn => btn.addEventListener('click', () => addPin(btn.dataset.addPin)));
+      el.addHLineBtn?.addEventListener('click', () => addGraphicLine('h'));
+      el.addVLineBtn?.addEventListener('click', () => addGraphicLine('v'));
+      el.removeGraphicBtn?.addEventListener('click', removeSelectedGraphic);
+      document.getElementById('removePinBtn').addEventListener('click', removeSelectedPin);
+      document.getElementById('saveSymbolToPartBtn').addEventListener('click', saveSymbolToSelectedPart);
+      document.getElementById('exportSymbolBtn').addEventListener('click', exportSymbol);
+      el.pinNameInput.addEventListener('input', e => updateSelectedPin({ name: e.target.value }));
+      el.pinNumberInput.addEventListener('input', e => updateSelectedPin({ number: e.target.value }));
+      el.pinSideInput.addEventListener('change', e => updateSelectedPin({ side: e.target.value }));
+      el.pinTypeInput.addEventListener('change', e => updateSelectedPin({ type: e.target.value }));
+      statusOrder.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        el.statusInput.appendChild(opt);
+      });
+      ['rectangle','rounded','hexagon'].forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s.toUpperCase();
+        el.shapeInput.appendChild(opt);
+      });
+      ['left','right','top','bottom'].forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s.toUpperCase();
+        el.pinSideInput.appendChild(opt);
+      });
+      typeOptions.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t.toUpperCase();
+        el.pinTypeInput.appendChild(opt);
+      });
+      if (el.fillStyleInput) {
+        [
+          ['none','NONE'],
+          ['outline','OUTLINE'],
+          ['background','BACKGROUND']
+        ].forEach(([value, label]) => {
+          const opt = document.createElement('option');
+          opt.value = value;
+          opt.textContent = label;
+          el.fillStyleInput.appendChild(opt);
+        });
+      }
+    }
+
+    function render() {
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.view === state.view));
+      const moduleInfo = {
+        dashboard: ['PART MANAGER DASHBOARD', 'PART RECORDS / STATUS / LINKING / JSON BACKUP'],
+        symbol: ['SYMBOL CREATOR', 'PIN PLACEMENT / LIVE PREVIEW / KICAD SYMBOL EXPORT'],
+        footprint: ['FOOTPRINT VIEWER', 'OUTSIDE-KICAD FOOTPRINT CHECKER'],
+        step: ['STEP VIEWER', '3D MODEL VALIDATION / ORBIT / PAN / ZOOM'],
+        settings: ['SETTINGS', 'ROOT PATH / VIEWER TARGETS / FILE HANDOFF'],
+      };
+      el.moduleTitle.textContent = moduleInfo[state.view][0];
+      el.moduleSub.textContent = moduleInfo[state.view][1];
+      el.activeModulePill.textContent = moduleInfo[state.view][0];
+      el.dashboardView.style.display = state.view === 'dashboard' ? '' : 'none';
+      el.symbolView.style.display = state.view === 'symbol' ? '' : 'none';
+      el.footprintView.style.display = state.view === 'footprint' ? '' : 'none';
+      el.stepView.style.display = state.view === 'step' ? '' : 'none';
+      el.settingsView.style.display = state.view === 'settings' ? '' : 'none';
+      renderDashboard();
+      renderSymbol();
+      refreshViewerFrames();
+      el.rootPathInput.value = state.rootPath;
+
+      if (state.view === 'footprint' && fpv.initialized) {
+        setTimeout(() => {
+          fpvResizeCanvas();
+          fpvDraw();
+        }, 0);
+      }
+
+      if (state.view === 'step' && stv.initialized) {
+        setTimeout(() => {
+          stvOnResize();
+          if (stv.renderer && stv.scene && stv.camera) {
+            stv.renderer.render(stv.scene, stv.camera);
+          }
+        }, 0);
+      }
+    }
+    function renderDashboard() {
+      const parts = filteredParts();
+      const all = state.parts;
+      el.statApproved.textContent = String(all.filter(p => p.status === 'APPROVED' || p.status === 'EXPORTED').length);
+      el.statVerified.textContent = String(all.filter(p => p.status === 'VERIFIED').length);
+      el.statLinked.textContent = String(all.filter(p => p.linked).length);
+      el.statMissingSymbol.textContent = String(all.filter(p => !p.symbol).length);
+      el.recordList.innerHTML = parts.map(part => `
+        <div class="record ${part.id === state.selectedId ? 'active' : ''}" data-id="${part.id}">
+          <div class="record-top">
+            <div>
+              <div class="tag-row">
+                <span class="tag">${part.id}</span>
+                ${badge(part.status)}
+                <span class="tag">${escapeHtml(part.category)}</span>
+              </div>
+              <div class="record-title">${escapeHtml(part.name)}</div>
+              <div class="record-sub">${escapeHtml(part.mpn)}</div>
+            </div>
+            <div class="meta">${metricCompletion(part)}%</div>
+          </div>
+          <div class="tag-row">
+            <span class="tag">${part.symbol ? 'SYMBOL' : 'NO SYMBOL'}</span>
+            <span class="tag">${part.footprint ? 'FOOTPRINT' : 'NO FOOTPRINT'}</span>
+            <span class="tag">${part.step ? 'STEP' : 'NO STEP'}</span>
+            <span class="tag">${part.linked ? 'LINKED' : 'UNLINKED'}</span>
+          </div>
+        </div>`).join('');
+      el.recordList.querySelectorAll('.record').forEach(node => node.addEventListener('click', () => {
+        state.selectedId = node.dataset.id;
+        renderDashboard();
+        refreshViewerFrames();
+      }));
+      const selected = selectedPart();
+      if (!selected) return;
+      el.detailStatusWrap.innerHTML = badge(selected.status);
+      el.partNameInput.value = selected.name || '';
+      el.mpnInput.value = selected.mpn || '';
+      el.categoryInput.value = selected.category || '';
+      el.statusInput.value = selected.status || 'NEW';
+      el.symbolAttached.checked = !!selected.symbol;
+      el.footprintAttached.checked = !!selected.footprint;
+      el.stepAttached.checked = !!selected.step;
+      el.linkedAttached.checked = !!selected.linked;
+      el.symbolFileInput.value = selected.symbolFile || '';
+      el.footprintFileInput.value = selected.footprintFile || '';
+      el.stepFileInput.value = selected.stepFile || '';
+      el.notesInput.value = selected.notes || '';
+    }
+    function syncSelectedFromForm() {
+      const selected = selectedPart();
+      if (!selected) return;
+      selected.name = el.partNameInput.value;
+      selected.mpn = el.mpnInput.value;
+      selected.category = el.categoryInput.value;
+      selected.status = el.statusInput.value;
+      selected.symbol = el.symbolAttached.checked;
+      selected.footprint = el.footprintAttached.checked;
+      selected.step = el.stepAttached.checked;
+      selected.linked = el.linkedAttached.checked;
+      selected.symbolFile = el.symbolFileInput.value;
+      selected.footprintFile = el.footprintFileInput.value;
+      selected.stepFile = el.stepFileInput.value;
+      selected.notes = el.notesInput.value;
+      selected.lastUpdated = stampUpdated();
+      saveParts();
+      renderDashboard();
+    }
+    function saveSelectedPart() {
+      syncSelectedFromForm();
+      const selected = selectedPart();
+      if (!selected) return;
+      selected.lastUpdated = stampUpdated();
+      saveParts();
+      renderDashboard();
+      refreshViewerFrames();
+    }
+    function createPart() {
+      const part = { id: nextPartId(), name: 'NEW PART', mpn: '', category: 'UNCATEGORIZED', symbol: false, footprint: false, step: false, linked: false, status: 'NEW', notes: '', lastUpdated: stampUpdated(), symbolFile: '', footprintFile: '', stepFile: '' };
+      state.parts.unshift(part);
+      state.selectedId = part.id;
+      saveParts();
+      renderDashboard();
+    }
+    function deleteSelectedPart() {
+      const selected = selectedPart();
+      if (!selected) return;
+      state.parts = state.parts.filter(p => p.id !== selected.id);
+      state.selectedId = state.parts[0]?.id || '';
+      saveParts();
+      renderDashboard();
+      refreshViewerFrames();
+    }
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state.parts, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'part_manager_records.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    function importJson(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed)) throw new Error('bad');
+          state.parts = parsed;
+          state.selectedId = parsed[0]?.id || '';
+          saveParts();
+          renderDashboard();
+          refreshViewerFrames();
+        } catch {
+          alert('IMPORT FAILED. JSON FORMAT WAS INVALID.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clampNumber(value, min, max, fallback) {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.max(min, Math.min(max, n));
+    }
+    function buildDefaultSymbolState() {
+      return {
+        name: 'NEW_SYMBOL',
+        reference: 'U',
+        value: 'NEW_SYMBOL',
+        description: 'CUSTOM SYMBOL CREATED OUTSIDE KICAD',
+        shape: 'rectangle',
+        fillStyle: 'background',
+        pinLength: 1.27,
+        bodyWidth: 10.16,
+        bodyHeight: 15.24,
+        pins: JSON.parse(JSON.stringify(defaultPins)),
+        selectedPinId: '1',
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        graphics: [],
+        selectedGraphicId: '',
+      };
+    }
+    function hydrateSymbolState(data) {
+      const base = buildDefaultSymbolState();
+      const merged = { ...base, ...(data || {}) };
+      merged.pins = Array.isArray(data?.pins) && data.pins.length ? data.pins.map((pin, index) => ({
+        id: pin.id || String(index + 1),
+        number: pin.number || String(index + 1),
+        name: pin.name || `PIN_${index + 1}`,
+        side: pin.side || 'left',
+        type: pin.type || 'passive',
+        offset: Number.isFinite(Number(pin.offset)) ? Number(pin.offset) : 0,
+        length: Number.isFinite(Number(pin.length)) ? clampNumber(pin.length, 0.25, 25, merged.pinLength || 1.27) : null
+      })) : JSON.parse(JSON.stringify(defaultPins)).map(pin => ({ ...pin, offset: 0, length: null }));
+      merged.selectedPinId = merged.pins.some(pin => pin.id === merged.selectedPinId) ? merged.selectedPinId : merged.pins[0].id;
+      merged.pinLength = clampNumber(merged.pinLength, 0.25, 25, 1.27);
+      merged.bodyWidth = clampNumber(merged.bodyWidth, 2.54, 200, 10.16);
+      merged.bodyHeight = clampNumber(merged.bodyHeight, 2.54, 200, 15.24);
+      merged.shape = ['rectangle','rounded','hexagon'].includes(merged.shape) ? merged.shape : 'rectangle';
+      merged.graphics = Array.isArray(data?.graphics) ? data.graphics.map((g, index) => ({
+        id: g.id || `G${index + 1}`,
+        type: g.type || 'line',
+        x1: Number.isFinite(Number(g.x1)) ? Number(g.x1) : -2.5,
+        y1: Number.isFinite(Number(g.y1)) ? Number(g.y1) : 0,
+        x2: Number.isFinite(Number(g.x2)) ? Number(g.x2) : 2.5,
+        y2: Number.isFinite(Number(g.y2)) ? Number(g.y2) : 0
+      })) : [];
+      merged.selectedGraphicId = merged.graphics.some(g => g.id === merged.selectedGraphicId) ? merged.selectedGraphicId : (merged.graphics[0]?.id || '');
+      return merged;
+    }
+    function persistSymbolDraftToSelectedPart() {
+      const selected = selectedPart();
+      if (!selected) return;
+      selected.symbolData = JSON.parse(JSON.stringify({
+        name: state.symbol.name,
+        reference: state.symbol.reference,
+        value: state.symbol.value,
+        description: state.symbol.description,
+        shape: state.symbol.shape,
+        fillStyle: state.symbol.fillStyle,
+        pinLength: state.symbol.pinLength,
+        bodyWidth: state.symbol.bodyWidth,
+        bodyHeight: state.symbol.bodyHeight,
+        pins: state.symbol.pins,
+        selectedPinId: state.symbol.selectedPinId,
+        graphics: state.symbol.graphics,
+        selectedGraphicId: state.symbol.selectedGraphicId,
+      }));
+      selected.symbol = true;
+      selected.lastUpdated = stampUpdated();
+      saveParts();
+      renderDashboard();
+    }
+    function saveSymbolToSelectedPart() {
+      persistSymbolDraftToSelectedPart();
+      const selected = selectedPart();
+      if (!selected) return;
+      if (!selected.symbolFile) {
+        selected.symbolFile = `${state.symbol.name || selected.name || 'symbol'}.kicad_sym`;
+      }
+      selected.linked = !!(selected.symbolFile || selected.footprintFile || selected.stepFile);
+      saveParts();
+      renderDashboard();
+      alert('SYMBOL SAVED TO THE SELECTED PART RECORD.');
+    }
+    function openSymbolCreatorFromSelectedPart() {
+      const selected = selectedPart();
+      if (!selected) return;
+      state.view = 'symbol';
+      if (selected.symbolData) {
+        state.symbol = hydrateSymbolState(selected.symbolData);
+      } else {
+        state.symbol = hydrateSymbolState({
+          name: selected.name || 'NEW_SYMBOL',
+          reference: inferReferenceFromCategory(selected.category),
+          value: selected.mpn || selected.name || 'NEW_SYMBOL',
+          description: ('PART: ' + (selected.name || '') + (selected.mpn ? ' | MPN: ' + selected.mpn : '') + (selected.symbolFile ? ' | FILE: ' + selected.symbolFile : '')).trim(),
+        });
+      }
+      resetSymbolViewport();
+      if (!selected.symbolData && selected.symbolFile) tryLoadSymbolFileHint(selected.symbolFile);
+      render();
+    }
+
+    async function tryLoadSymbolFileHint(path) {
+      try {
+  const response = await fetch(path);
+  if (!response.ok) return;
+
+  const text = await response.text();
+  const parsed = parseBasicKiCadSymbol(text);
+
+  if (parsed.name) state.symbol.name = parsed.name;
+  if (parsed.reference) state.symbol.reference = parsed.reference;
+  if (parsed.value) state.symbol.value = parsed.value;
+  if (parsed.description) state.symbol.description = parsed.description;
+
+  state.symbol = hydrateSymbolState({
+    ...state.symbol,
+    pins: parsed.pins.length
+      ? parsed.pins
+      : [
+          { id: '1', number: '1', name: 'PIN_1', side: 'left', type: 'passive' },
+          { id: '2', number: '2', name: 'PIN_2', side: 'right', type: 'passive' }
+        ],
+    selectedPinId: (parsed.pins[0]?.id) || '1'
+  });
+
+  persistSymbolDraftToSelectedPart();
+  renderSymbol();
+      } catch (err) {
+        console.warn('SYMBOL FILE AUTO-LOAD FAILED', err);
+      }
+    }
+
+    function inferReferenceFromCategory(category) {
+      const c = String(category || '').toUpperCase();
+      if (c.includes('RESISTOR')) return 'R';
+      if (c.includes('CAP')) return 'C';
+      if (c.includes('INDUCTOR')) return 'L';
+      if (c.includes('DIODE') || c.includes('LED') || c.includes('TVS')) return 'D';
+      if (c.includes('TRANSISTOR') || c.includes('MOSFET')) return 'Q';
+      if (c.includes('CONNECTOR') || c.includes('HEADER')) return 'J';
+      return 'U';
+    }
+
+ function parseBasicKiCadSymbol(text) {
+  const out = { name: '', reference: '', value: '', description: '', pins: [] };
+
+  const symMatch = text.match(/\(symbol\s+"([^"]+)"/);
+  if (symMatch) out.name = symMatch[1];
+
+  const refMatch = text.match(/\(property\s+"Reference"\s+"([^"]+)"/s);
+  if (refMatch) out.reference = refMatch[1];
+
+  const valueMatch = text.match(/\(property\s+"Value"\s+"([^"]+)"/s);
+  if (valueMatch) out.value = valueMatch[1];
+
+  const descMatch = text.match(/\(property\s+"Description"\s+"([\s\S]*?)"\s+\(id\s+\d+\)/);
+  if (descMatch) {
+    out.description = descMatch[1].replace(/\s+/g, ' ').trim();
+  }
+
+  const pinRegex = /\(pin\s+([a-zA-Z_]+)\s+line\s+\(at\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\)\s+\(length\s+([-\d.]+)\)([\s\S]*?)\)\s*\)/g;
+
+  let pinMatch;
+  let idx = 1;
+
+  while ((pinMatch = pinRegex.exec(text)) !== null) {
+    const pinType = pinMatch[1].toLowerCase();
+    const rot = Number(pinMatch[4]);
+    const pinBlock = pinMatch[6];
+
+    let side = 'left';
+    if (rot === 180 || rot === 180.0) side = 'right';
+    else if (rot === 270 || rot === 270.0) side = 'top';
+    else if (rot === 90 || rot === 90.0) side = 'bottom';
+
+    const nameMatch = pinBlock.match(/\(name\s+"([^"]+)"/);
+    const numberMatch = pinBlock.match(/\(number\s+"([^"]+)"/);
+
+    if (!numberMatch) continue;
+
+    let pinName = nameMatch ? nameMatch[1] : '';
+    const pinNumber = numberMatch[1];
+
+    if (!pinName || pinName === '~') {
+      pinName = `PIN_${pinNumber}`;
+    }
+
+    out.pins.push({
+      id: String(idx++),
+      number: pinNumber,
+      name: pinName,
+      side: side,
+      type: pinType,
+      offset: 0,
+      length: null
+    });
+  }
+
+  return out;
+}
+
+    
+function openFootprintViewer() {
+  state.view = 'footprint';
+  render();
+  setTimeout(() => {
+    fpvResizeCanvas();
+    fpvDraw();
+    if (window.location.protocol === 'file:' && fpv.fileNameEl && fpv.summary1 && fpv.summary2 && fpv.summary3) {
+      fpv.fileNameEl.textContent = 'OPEN FOOTPRINT / FOLDER';
+      fpv.summary1.textContent = 'PADS: 0';
+      fpv.summary2.textContent = 'GRAPHICS: 0';
+      fpv.summary3.textContent = 'TEXT: LOCAL FILE MODE';
+    }
+    fpvTryLoadSelectedPart();
+  }, 0);
+}
+function openStepViewer() {
+  state.view = 'step';
+  render();
+  setTimeout(() => {
+    stvOnResize();
+    if (stv.renderer && stv.scene && stv.camera) {
+      stv.renderer.render(stv.scene, stv.camera);
+    }
+    if (window.location.protocol === 'file:' && stv.fileNameEl && stv.statusBox) {
+      stv.fileNameEl.textContent = 'OPEN STEP FILE';
+      stv.statusBox.textContent = 'LOCAL FILE MODE: USE OPEN STEP FILE OR LOAD SELECTED PART ON A SERVER.';
+    }
+    stvTryLoadSelectedPart();
+  }, 0);
+}
+function ensureSlash(path) { return path.endsWith('/') ? path : path + '/'; }
+
+function buildStepViewerUrl() {
+  const selected = selectedPart();
+  const base = ensureSlash(state.rootPath);
+  const st = new URL(selected?.stepFile || '', base);
+  return st.toString();
+}
+function refreshViewerFrames() {
+  fpvUpdateRequested();
+  stvUpdateRequested();
+}
+function addGraphicLine(kind) {
+
+      const id = 'G' + Date.now();
+      const line = kind === 'v'
+        ? { id, type: 'line', x1: 0, y1: -2.5, x2: 0, y2: 2.5 }
+        : { id, type: 'line', x1: -2.5, y1: 0, x2: 2.5, y2: 0 };
+      state.symbol.graphics.push(line);
+      state.symbol.selectedGraphicId = id;
+      state.symbol.selectedPinId = '';
+      renderSymbol();
+      persistSymbolDraftToSelectedPart();
+    }
+
+    function removeSelectedGraphic() {
+      if (!state.symbol.selectedGraphicId) return;
+      state.symbol.graphics = state.symbol.graphics.filter(g => g.id !== state.symbol.selectedGraphicId);
+      state.symbol.selectedGraphicId = state.symbol.graphics[0]?.id || '';
+      renderSymbol();
+      persistSymbolDraftToSelectedPart();
+    }
+
+    function renderGraphicList() {
+      if (!el.graphicList) return;
+      el.graphicList.innerHTML = state.symbol.graphics.length
+        ? state.symbol.graphics.map((g, index) => `
+            <div class="pin-item ${g.id === state.symbol.selectedGraphicId ? 'active' : ''}" data-graphic-id="${g.id}">
+              <div style="font-weight:700">LINE_${index + 1}</div>
+              <div class="meta" style="margin-top:4px;">(${g.x1.toFixed(2)}, ${g.y1.toFixed(2)}) TO (${g.x2.toFixed(2)}, ${g.y2.toFixed(2)})</div>
+            </div>
+          `).join('')
+        : '<div class="meta">NO CUSTOM GRAPHICS YET.</div>';
+
+      el.graphicList.querySelectorAll('[data-graphic-id]').forEach(node => {
+        node.addEventListener('click', () => {
+          state.symbol.selectedGraphicId = node.getAttribute('data-graphic-id');
+          state.symbol.selectedPinId = '';
+          renderSymbol();
+        });
+      });
+    }
+
+    function renderSymbol() {
+      el.symbolNameInput.value = state.symbol.name;
+      el.referenceInput.value = state.symbol.reference;
+      el.valueInput.value = state.symbol.value;
+      el.shapeInput.value = state.symbol.shape;
+      el.pinLengthInput.value = state.symbol.pinLength;
+      el.bodyWidthInput.value = state.symbol.bodyWidth;
+      el.bodyHeightInput.value = state.symbol.bodyHeight;
+      if (el.fillStyleInput) el.fillStyleInput.value = state.symbol.fillStyle || 'background';
+      renderPinList();
+      renderGraphicList();
+      renderPinEditor();
+      renderSymbolSvg();
+      bindSymbolViewport();
+      if (el.symbolExportCode) el.symbolExportCode.textContent = buildKiCadSymbolText(state.symbol.name, state.symbol.reference, state.symbol.value, state.symbol.description, state.symbol.pins, {
+        shape: state.symbol.shape,
+        pinLength: state.symbol.pinLength,
+        bodyWidth: state.symbol.bodyWidth,
+        bodyHeight: state.symbol.bodyHeight,
+        fillStyle: state.symbol.fillStyle,
+        graphics: state.symbol.graphics,
+      });
+    }
+    function renderPinList() {
+      el.pinList.innerHTML = state.symbol.pins.map(pin => `
+        <div class="pin-item ${pin.id === state.symbol.selectedPinId ? 'active' : ''}" data-pin-id="${pin.id}">
+          <div style="font-weight:700">${escapeHtml(pin.name)}</div>
+          <div class="meta" style="margin-top:4px;">PIN ${escapeHtml(pin.number)} / ${escapeHtml(pin.type.toUpperCase())} / ${escapeHtml(pin.side.toUpperCase())}</div>
+        </div>`).join('');
+
+      el.pinList.querySelectorAll('.pin-item').forEach(node => {
+        node.onclick = () => {
+          state.symbol.selectedPinId = node.dataset.pinId;
+          state.symbol.selectedGraphicId = '';
+          renderSymbol();
+        };
+
+        node.ondblclick = () => {
+          resetSelectedPin(node.dataset.pinId);
+        };
+      });
+    }
+    function renderPinEditor() {
+      const pin = state.symbol.pins.find(p => p.id === state.symbol.selectedPinId) || state.symbol.pins[0];
+      if (!pin) return;
+      el.pinNameInput.value = pin.name;
+      el.pinNumberInput.value = pin.number;
+      el.pinSideInput.value = pin.side;
+      el.pinTypeInput.value = pin.type;
+    }
+    function updateSelectedPin(patch) {
+      state.symbol.pins = state.symbol.pins.map(pin => {
+        if (pin.id !== state.symbol.selectedPinId) return pin;
+        const next = { ...pin, ...patch };
+        if (patch.side && patch.side !== pin.side) next.offset = 0;
+        return next;
+      });
+      persistSymbolDraftToSelectedPart();
+      renderSymbol();
+    }
+    function addPin(side) {
+      const id = String(Date.now());
+      state.symbol.pins.push({ id, number: String(state.symbol.pins.length + 1), name: 'PIN_' + (state.symbol.pins.length + 1), side, type: 'passive', offset: 0, length: null });
+      state.symbol.selectedPinId = id;
+      persistSymbolDraftToSelectedPart();
+      renderSymbol();
+    }
+    function removeSelectedPin() {
+      state.symbol.pins = state.symbol.pins.filter(pin => pin.id !== state.symbol.selectedPinId);
+      if (!state.symbol.pins.length) state.symbol.pins = JSON.parse(JSON.stringify(defaultPins));
+      state.symbol.selectedPinId = state.symbol.pins[0].id;
+      persistSymbolDraftToSelectedPart();
+      renderSymbol();
+    }
+    function resetSelectedPin(pinId = '') {
+      const activePin =
+        state.symbol.pins.find(p => p.id === (pinId || state.symbol.selectedPinId)) ||
+        state.symbol.pins[0];
+
+      if (!activePin) return;
+
+      state.symbol.selectedPinId = activePin.id;
+      state.symbol.selectedGraphicId = '';
+      state.symbol.pinLength = 1.27;
+      state.symbol.pins = state.symbol.pins.map(pin =>
+        pin.id === activePin.id
+          ? { ...pin, offset: 0, length: 1.27 }
+          : pin
+      );
+
+      renderSymbol();
+      persistSymbolDraftToSelectedPart();
+    }
+
+    function resetSymbolViewport() {
+      state.symbol.zoom = 1;
+      state.symbol.panX = 0;
+      state.symbol.panY = 0;
+    }
+
+    function bindSymbolViewport() {
+      const svg = el.symbolSvg;
+      if (!svg) return;
+
+      svg.oncontextmenu = (e) => e.preventDefault();
+
+      svg.onwheel = (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.08 : 0.92;
+        state.symbol.zoom = Math.max(0.35, Math.min(6, state.symbol.zoom * factor));
+        renderSymbolSvg();
+      };
+
+      let draggingView = false;
+      let startX = 0;
+      let startY = 0;
+      let startPanX = 0;
+      let startPanY = 0;
+
+      svg.onmousedown = (e) => {
+        if (e.button !== 2) return;
+        e.preventDefault();
+        draggingView = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        startPanX = state.symbol.panX || 0;
+        startPanY = state.symbol.panY || 0;
+      };
+
+      svg.onmousemove = (e) => {
+        if (!draggingView) return;
+        e.preventDefault();
+        state.symbol.panX = startPanX + (e.clientX - startX);
+        state.symbol.panY = startPanY + (e.clientY - startY);
+        renderSymbolSvg();
+      };
+
+      svg.onmouseup = () => { draggingView = false; };
+      svg.onmouseleave = () => { draggingView = false; };
+    }
+
+
+    function getSymbolMetrics() {
+      const grouped = groupPins(state.symbol.pins);
+      const pxPerMm = 18;
+      const bodyWidthPx = state.symbol.bodyWidth * pxPerMm;
+      const bodyHeightPx = state.symbol.bodyHeight * pxPerMm;
+      const bodyLeft = 400 - (bodyWidthPx / 2);
+      const bodyRight = 400 + (bodyWidthPx / 2);
+      const bodyTop = 400 - (bodyHeightPx / 2);
+      const bodyBottom = 400 + (bodyHeightPx / 2);
+      const leftStep = grouped.left.length > 1 ? bodyHeightPx / (grouped.left.length + 1) : bodyHeightPx / 2;
+      const rightStep = grouped.right.length > 1 ? bodyHeightPx / (grouped.right.length + 1) : bodyHeightPx / 2;
+      const topStep = grouped.top.length > 1 ? bodyWidthPx / (grouped.top.length + 1) : bodyWidthPx / 2;
+      const bottomStep = grouped.bottom.length > 1 ? bodyWidthPx / (grouped.bottom.length + 1) : bodyWidthPx / 2;
+      return { grouped, pxPerMm, bodyWidthPx, bodyHeightPx, bodyLeft, bodyRight, bodyTop, bodyBottom, leftStep, rightStep, topStep, bottomStep };
+    }
+
+    function getPinRenderData(pin, grouped, metrics) {
+      const pxPerMm = metrics.pxPerMm;
+      const pinLengthPx = ((pin.length ?? state.symbol.pinLength) || 1.27) * pxPerMm;
+      const offsetPx = (pin.offset || 0) * pxPerMm;
+      const insidePad = 12;
+      const numberPad = 8;
+
+      if (pin.side === 'left') {
+        const i = grouped.left.findIndex(p => p.id === pin.id);
+        const yBase = metrics.bodyTop + metrics.leftStep * (grouped.left.length > 1 ? i + 1 : 1);
+        const y = yBase + offsetPx;
+        return {
+          x1: metrics.bodyLeft - pinLengthPx,
+          y1: y,
+          x2: metrics.bodyLeft,
+          y2: y,
+          textX: metrics.bodyLeft + insidePad,
+          textY: y + 5,
+          textAnchor: 'start',
+          numX: metrics.bodyLeft - pinLengthPx - numberPad,
+          numY: y - 2,
+          numAnchor: 'end',
+          handleX: metrics.bodyLeft - pinLengthPx,
+          handleY: y
+        };
+      }
+      if (pin.side === 'right') {
+        const i = grouped.right.findIndex(p => p.id === pin.id);
+        const yBase = metrics.bodyTop + metrics.rightStep * (grouped.right.length > 1 ? i + 1 : 1);
+        const y = yBase + offsetPx;
+        return {
+          x1: metrics.bodyRight,
+          y1: y,
+          x2: metrics.bodyRight + pinLengthPx,
+          y2: y,
+          textX: metrics.bodyRight - insidePad,
+          textY: y + 5,
+          textAnchor: 'end',
+          numX: metrics.bodyRight + pinLengthPx + numberPad,
+          numY: y - 2,
+          numAnchor: 'start',
+          handleX: metrics.bodyRight + pinLengthPx,
+          handleY: y
+        };
+      }
+      if (pin.side === 'top') {
+        const i = grouped.top.findIndex(p => p.id === pin.id);
+        const xBase = metrics.bodyLeft + metrics.topStep * (grouped.top.length > 1 ? i + 1 : 1);
+        const x = xBase + offsetPx;
+        return {
+          x1: x,
+          y1: metrics.bodyTop - pinLengthPx,
+          x2: x,
+          y2: metrics.bodyTop,
+          textX: x,
+          textY: metrics.bodyTop + 16,
+          textAnchor: 'middle',
+          numX: x,
+          numY: metrics.bodyTop - pinLengthPx - numberPad,
+          numAnchor: 'middle',
+          handleX: x,
+          handleY: metrics.bodyTop - pinLengthPx
+        };
+      }
+      const i = grouped.bottom.findIndex(p => p.id === pin.id);
+      const xBase = metrics.bodyLeft + metrics.bottomStep * (grouped.bottom.length > 1 ? i + 1 : 1);
+      const x = xBase + offsetPx;
+      return {
+        x1: x,
+        y1: metrics.bodyBottom,
+        x2: x,
+        y2: metrics.bodyBottom + pinLengthPx,
+        textX: x,
+        textY: metrics.bodyBottom - 10,
+        textAnchor: 'middle',
+        numX: x,
+        numY: metrics.bodyBottom + pinLengthPx + 14,
+        numAnchor: 'middle',
+        handleX: x,
+        handleY: metrics.bodyBottom + pinLengthPx
+      };
+    }
+
+    function pointerToSvgCoords(evt) {
+      const rect = el.symbolSvg.getBoundingClientRect();
+      const scaleX = 800 / rect.width;
+      const scaleY = 800 / rect.height;
+      return {
+        x: ((evt.clientX - rect.left) * scaleX - (state.symbol.panX || 0)) / (state.symbol.zoom || 1),
+        y: ((evt.clientY - rect.top) * scaleY - (state.symbol.panY || 0)) / (state.symbol.zoom || 1),
+      };
+    }
+
+    function startSymbolDrag(mode, evt, extra = {}) {
+      evt.preventDefault();
+      evt.stopPropagation();
+      const point = pointerToSvgCoords(evt);
+      state.symbol.dragMode = {
+        mode,
+        startX: point.x,
+        startY: point.y,
+        bodyWidth: state.symbol.bodyWidth,
+        bodyHeight: state.symbol.bodyHeight,
+        pinLength: state.symbol.pinLength,
+        pinId: extra.pinId || '',
+        pinOffset: extra.pinOffset || 0,
+        singlePinLength: extra.singlePinLength ?? null,
+        graphicId: extra.graphicId || '',
+        graphicX1: extra.graphicX1 ?? 0,
+        graphicY1: extra.graphicY1 ?? 0,
+        graphicX2: extra.graphicX2 ?? 0,
+        graphicY2: extra.graphicY2 ?? 0,
+      };
+      window.addEventListener('mousemove', onSymbolDragMove);
+      window.addEventListener('mouseup', endSymbolDrag);
+    }
+
+    function onSymbolDragMove(evt) {
+      if (!state.symbol.dragMode) return;
+      const drag = state.symbol.dragMode;
+      const point = pointerToSvgCoords(evt);
+      const metrics = getSymbolMetrics();
+      const dxMm = (point.x - drag.startX) / metrics.pxPerMm;
+      const dyMm = (point.y - drag.startY) / metrics.pxPerMm;
+
+      if (drag.mode === 'body-right') {
+        state.symbol.bodyWidth = clampNumber(drag.bodyWidth + dxMm * 2, 2.54, 200, 10.16);
+      } else if (drag.mode === 'body-left') {
+        state.symbol.bodyWidth = clampNumber(drag.bodyWidth - dxMm * 2, 2.54, 200, 10.16);
+      } else if (drag.mode === 'body-top') {
+        state.symbol.bodyHeight = clampNumber(drag.bodyHeight - dyMm * 2, 2.54, 200, 15.24);
+      } else if (drag.mode === 'body-bottom') {
+        state.symbol.bodyHeight = clampNumber(drag.bodyHeight + dyMm * 2, 2.54, 200, 15.24);
+      } else if (drag.mode === 'graphic-start' && drag.graphicId) {
+        state.symbol.graphics = state.symbol.graphics.map(g => g.id === drag.graphicId ? {
+          ...g,
+          x1: clampNumber(drag.graphicX1 + dxMm, -100, 100, drag.graphicX1),
+          y1: clampNumber(drag.graphicY1 - dyMm, -100, 100, drag.graphicY1)
+        } : g);
+      } else if (drag.mode === 'graphic-end' && drag.graphicId) {
+        state.symbol.graphics = state.symbol.graphics.map(g => g.id === drag.graphicId ? {
+          ...g,
+          x2: clampNumber(drag.graphicX2 + dxMm, -100, 100, drag.graphicX2),
+          y2: clampNumber(drag.graphicY2 - dyMm, -100, 100, drag.graphicY2)
+        } : g);
+      } else if (drag.mode === 'graphic-move' && drag.graphicId) {
+        state.symbol.graphics = state.symbol.graphics.map(g => g.id === drag.graphicId ? {
+          ...g,
+          x1: clampNumber(drag.graphicX1 + dxMm, -100, 100, drag.graphicX1),
+          y1: clampNumber(drag.graphicY1 - dyMm, -100, 100, drag.graphicY1),
+          x2: clampNumber(drag.graphicX2 + dxMm, -100, 100, drag.graphicX2),
+          y2: clampNumber(drag.graphicY2 - dyMm, -100, 100, drag.graphicY2)
+        } : g);
+      } else if (drag.mode === 'pin' && drag.pinId) {
+        state.symbol.pins = state.symbol.pins.map(pin => {
+          if (pin.id !== drag.pinId) return pin;
+          const next = { ...pin };
+          if (pin.side === 'left') {
+            next.length = clampNumber(drag.singlePinLength - dxMm, 0.25, 25, state.symbol.pinLength);
+            next.offset = clampNumber(drag.pinOffset + dyMm, -50, 50, 0);
+          } else if (pin.side === 'right') {
+            next.length = clampNumber(drag.singlePinLength + dxMm, 0.25, 25, state.symbol.pinLength);
+            next.offset = clampNumber(drag.pinOffset + dyMm, -50, 50, 0);
+          } else if (pin.side === 'top') {
+            next.length = clampNumber(drag.singlePinLength - dyMm, 0.25, 25, state.symbol.pinLength);
+            next.offset = clampNumber(drag.pinOffset + dxMm, -50, 50, 0);
+          } else if (pin.side === 'bottom') {
+            next.length = clampNumber(drag.singlePinLength + dyMm, 0.25, 25, state.symbol.pinLength);
+            next.offset = clampNumber(drag.pinOffset + dxMm, -50, 50, 0);
+          }
+          return next;
+        });
+      }
+
+      renderSymbol();
+      persistSymbolDraftToSelectedPart();
+    }
+
+    function endSymbolDrag() {
+      state.symbol.dragMode = null;
+      window.removeEventListener('mousemove', onSymbolDragMove);
+      window.removeEventListener('mouseup', endSymbolDrag);
+    }
+
+    function renderSymbolSvg() {
+      const metrics = getSymbolMetrics();
+      const grouped = metrics.grouped;
+      const zoom = state.symbol.zoom || 1;
+      const panX = state.symbol.panX || 0;
+      const panY = state.symbol.panY || 0;
+
+      const strokeColor = '#d1d5db';
+      const fillColor = state.symbol.fillStyle === 'background' ? '#d1d5db' : 'none';
+      const fillOpacity = state.symbol.fillStyle === 'background' ? '0.28' : '0';
+      const fillTypeAttr = fillColor === 'none' ? 'none' : fillColor;
+
+      const bodyShape = state.symbol.shape === 'rounded'
+        ? `<rect x="${metrics.bodyLeft}" y="${metrics.bodyTop}" width="${metrics.bodyWidthPx}" height="${metrics.bodyHeightPx}" fill="${fillTypeAttr}" fill-opacity="${fillOpacity}" stroke="${strokeColor}" stroke-width="4" rx="26"></rect>`
+        : state.symbol.shape === 'hexagon'
+          ? `<path d="M ${metrics.bodyLeft + metrics.bodyWidthPx * 0.18} ${metrics.bodyTop} L ${metrics.bodyRight - metrics.bodyWidthPx * 0.18} ${metrics.bodyTop} L ${metrics.bodyRight} ${400} L ${metrics.bodyRight - metrics.bodyWidthPx * 0.18} ${metrics.bodyBottom} L ${metrics.bodyLeft + metrics.bodyWidthPx * 0.18} ${metrics.bodyBottom} L ${metrics.bodyLeft} ${400} Z" fill="${fillTypeAttr}" fill-opacity="${fillOpacity}" stroke="${strokeColor}" stroke-width="4"></path>`
+          : `<rect x="${metrics.bodyLeft}" y="${metrics.bodyTop}" width="${metrics.bodyWidthPx}" height="${metrics.bodyHeightPx}" fill="${fillTypeAttr}" fill-opacity="${fillOpacity}" stroke="${strokeColor}" stroke-width="4" rx="12"></rect>`;
+
+      const bodyHandles = `
+        <circle class="symbol-handle" data-body-handle="left" cx="${metrics.bodyLeft}" cy="400" r="8" fill="#f8fafc" stroke="#0b1220" stroke-width="2"></circle>
+        <circle class="symbol-handle" data-body-handle="right" cx="${metrics.bodyRight}" cy="400" r="8" fill="#f8fafc" stroke="#0b1220" stroke-width="2"></circle>
+        <circle class="symbol-handle" data-body-handle="top" cx="400" cy="${metrics.bodyTop}" r="8" fill="#f8fafc" stroke="#0b1220" stroke-width="2"></circle>
+        <circle class="symbol-handle" data-body-handle="bottom" cx="400" cy="${metrics.bodyBottom}" r="8" fill="#f8fafc" stroke="#0b1220" stroke-width="2"></circle>
+      `;
+
+      const graphicMarkup = state.symbol.graphics.map(g => {
+        const isSelected = g.id === state.symbol.selectedGraphicId;
+        const x1 = 400 + (g.x1 * metrics.pxPerMm);
+        const y1 = 400 - (g.y1 * metrics.pxPerMm);
+        const x2 = 400 + (g.x2 * metrics.pxPerMm);
+        const y2 = 400 - (g.y2 * metrics.pxPerMm);
+        const midX = (x1 + x2) / 2;
+        const midY = (y1 + y2) / 2;
+        return `
+          <g data-graphic="${g.id}">
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isSelected ? '#f8fafc' : '#39ff14'}" stroke-width="4"></line>
+            <circle class="symbol-handle" data-graphic-start="${g.id}" cx="${x1}" cy="${y1}" r="6" fill="#39ff14" stroke="#0b1220" stroke-width="2"></circle>
+            <circle class="symbol-handle" data-graphic-end="${g.id}" cx="${x2}" cy="${y2}" r="6" fill="#39ff14" stroke="#0b1220" stroke-width="2"></circle>
+            <circle class="symbol-handle" data-graphic-move="${g.id}" cx="${midX}" cy="${midY}" r="5" fill="${isSelected ? '#f8fafc' : '#94a3b8'}" stroke="#0b1220" stroke-width="2"></circle>
+          </g>
+        `;
+      }).join('');
+
+      const pinMarkup = state.symbol.pins.map(pin => {
+        const d = getPinRenderData(pin, grouped, metrics);
+        const color = pin.id === state.symbol.selectedPinId ? '#f8fafc' : (
+          pin.side === 'left' ? '#38bdf8' :
+          pin.side === 'right' ? '#d946ef' :
+          pin.side === 'top' ? '#10b981' : '#f59e0b'
+        );
+        return `
+          <g data-pin="${pin.id}">
+            <line x1="${d.x1}" y1="${d.y1}" x2="${d.x2}" y2="${d.y2}" stroke="${color}" stroke-width="4"></line>
+            <text x="${d.textX}" y="${d.textY}" text-anchor="${d.textAnchor}" fill="#e5e7eb" font-size="14">${escapeHtml(pin.name)}</text>
+            <text x="${d.numX}" y="${d.numY}" text-anchor="${d.numAnchor}" fill="#94a3b8" font-size="14">${escapeHtml(pin.number)}</text>
+            <circle class="symbol-handle" data-pin-handle="${pin.id}" cx="${d.handleX}" cy="${d.handleY}" r="7" fill="${color}" stroke="#0b1220" stroke-width="2"></circle>
+          </g>
+        `;
+      }).join('');
+
+      el.symbolSvg.innerHTML = `
+        <defs>
+          <pattern id="symbolGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="1"></path>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="800" height="800" fill="url(#symbolGrid)"></rect>
+        <g transform="translate(${panX} ${panY}) scale(${zoom})">
+          ${bodyShape}
+          ${graphicMarkup}
+          ${bodyHandles}
+          <text x="400" y="${metrics.bodyTop - 18}" text-anchor="middle" fill="#39ff14" font-size="22">${escapeHtml(state.symbol.reference)}</text>
+          <text x="400" y="${metrics.bodyBottom + 28}" text-anchor="middle" fill="#39ff14" font-size="22">${escapeHtml(state.symbol.value)}</text>
+          ${pinMarkup}
+        </g>
+      `;
+
+      el.symbolSvg.querySelectorAll('[data-pin]').forEach(node => {
+        node.addEventListener('click', () => {
+          state.symbol.selectedPinId = node.getAttribute('data-pin');
+          state.symbol.selectedGraphicId = '';
+          renderSymbol();
+        });
+
+        node.addEventListener('dblclick', (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          resetSelectedPin(node.getAttribute('data-pin'));
+        });
+      });
+
+      el.symbolSvg.querySelectorAll('[data-graphic]').forEach(node => node.addEventListener('click', () => {
+        state.symbol.selectedGraphicId = node.getAttribute('data-graphic');
+        state.symbol.selectedPinId = '';
+        renderSymbol();
+      }));
+
+      el.symbolSvg.querySelectorAll('[data-body-handle]').forEach(node => {
+        node.addEventListener('mousedown', (evt) => startSymbolDrag(`body-${node.getAttribute('data-body-handle')}`, evt));
+      });
+
+      el.symbolSvg.querySelectorAll('[data-pin-handle]').forEach(node => {
+        node.addEventListener('mousedown', (evt) => {
+          const pinId = node.getAttribute('data-pin-handle');
+          const pin = state.symbol.pins.find(p => p.id === pinId);
+          if (!pin) return;
+          state.symbol.selectedPinId = pinId;
+          state.symbol.selectedGraphicId = '';
+          startSymbolDrag('pin', evt, {
+            pinId,
+            pinOffset: Number(pin.offset || 0),
+            singlePinLength: Number(pin.length ?? state.symbol.pinLength)
+          });
+        });
+      });
+
+      el.symbolSvg.querySelectorAll('[data-graphic-start]').forEach(node => {
+        node.addEventListener('mousedown', (evt) => {
+          const graphicId = node.getAttribute('data-graphic-start');
+          const g = state.symbol.graphics.find(item => item.id === graphicId);
+          if (!g) return;
+          state.symbol.selectedGraphicId = graphicId;
+          state.symbol.selectedPinId = '';
+          startSymbolDrag('graphic-start', evt, {
+            graphicId,
+            graphicX1: g.x1,
+            graphicY1: g.y1
+          });
+        });
+      });
+
+      el.symbolSvg.querySelectorAll('[data-graphic-end]').forEach(node => {
+        node.addEventListener('mousedown', (evt) => {
+          const graphicId = node.getAttribute('data-graphic-end');
+          const g = state.symbol.graphics.find(item => item.id === graphicId);
+          if (!g) return;
+          state.symbol.selectedGraphicId = graphicId;
+          state.symbol.selectedPinId = '';
+          startSymbolDrag('graphic-end', evt, {
+            graphicId,
+            graphicX2: g.x2,
+            graphicY2: g.y2
+          });
+        });
+      });
+
+      el.symbolSvg.querySelectorAll('[data-graphic-move]').forEach(node => {
+        node.addEventListener('mousedown', (evt) => {
+          const graphicId = node.getAttribute('data-graphic-move');
+          const g = state.symbol.graphics.find(item => item.id === graphicId);
+          if (!g) return;
+          state.symbol.selectedGraphicId = graphicId;
+          state.symbol.selectedPinId = '';
+          startSymbolDrag('graphic-move', evt, {
+            graphicId,
+            graphicX1: g.x1,
+            graphicY1: g.y1,
+            graphicX2: g.x2,
+            graphicY2: g.y2
+          });
+        });
+      });
+    }
+    function groupPins(pins) {
+      return {
+        left: pins.filter(p => p.side === 'left'),
+        right: pins.filter(p => p.side === 'right'),
+        top: pins.filter(p => p.side === 'top'),
+        bottom: pins.filter(p => p.side === 'bottom'),
+      };
+    }
+    function buildKiCadSymbolText(symbolName, reference, value, description, pins, options = {}) {
+      const grouped = groupPins(pins);
+      const shape = options.shape || 'rectangle';
+      const pinLength = clampNumber(options.pinLength, 0.25, 25, 1.27);
+      const bodyWidth = clampNumber(options.bodyWidth, 2.54, 200, 10.16);
+      const bodyHeight = clampNumber(options.bodyHeight, 2.54, 200, 15.24);
+      const fillStyle = (options.fillStyle || 'background').toLowerCase();
+      const fillToken = fillStyle === 'background' ? 'background' : 'none';
+      const graphics = Array.isArray(options.graphics) ? options.graphics : [];
+      const halfW = (bodyWidth / 2).toFixed(2);
+      const halfH = (bodyHeight / 2).toFixed(2);
+      const leftX = (-bodyWidth / 2 - pinLength).toFixed(2);
+      const rightX = (bodyWidth / 2 + pinLength).toFixed(2);
+      const topY = (bodyHeight / 2 + pinLength).toFixed(2);
+      const bottomY = (-bodyHeight / 2 - pinLength).toFixed(2);
+      const lines = [];
+      lines.push(`(kicad_symbol_lib (version 20211014) (generator ChatGPT)`);
+      lines.push(`  (symbol "${symbolName}"`);
+      lines.push(`    (property "Reference" "${reference}" (id 0) (at 0 ${(bodyHeight/2 + 3).toFixed(2)} 0) (effects (font (size 1.27 1.27))))`);
+      lines.push(`    (property "Value" "${value}" (id 1) (at 0 ${(-bodyHeight/2 - 3).toFixed(2)} 0) (effects (font (size 1.27 1.27))))`);
+      lines.push(`    (property "Description" "${description}" (id 4) (at 0 0 0) (effects (font (size 1.27 1.27)) hide))`);
+      lines.push(`    (symbol "${symbolName}_0_1"`);
+      graphics.forEach(g => {
+        if (g.type !== 'line') return;
+        lines.push(`      (polyline (pts (xy ${Number(g.x1).toFixed(2)} ${Number(g.y1).toFixed(2)}) (xy ${Number(g.x2).toFixed(2)} ${Number(g.y2).toFixed(2)})) (stroke (width 0.254) (type default)) (fill (type ${fillToken})))`);
+      });
+      if (shape === 'rounded') {
+        lines.push(`      (rectangle (start ${-bodyWidth/2} ${bodyHeight/2}) (end ${bodyWidth/2} ${-bodyHeight/2}) (stroke (width 0.254) (type default)) (fill (type ${fillToken})))`);
+      } else if (shape === 'hexagon') {
+        lines.push(`      (polyline (pts (xy ${(-bodyWidth*0.32).toFixed(2)} ${halfH}) (xy ${(bodyWidth*0.32).toFixed(2)} ${halfH}) (xy ${halfW} 0) (xy ${(bodyWidth*0.32).toFixed(2)} ${(-bodyHeight/2).toFixed(2)}) (xy ${(-bodyWidth*0.32).toFixed(2)} ${(-bodyHeight/2).toFixed(2)}) (xy ${(-bodyWidth/2).toFixed(2)} 0) (xy ${(-bodyWidth*0.32).toFixed(2)} ${halfH})) (stroke (width 0.254) (type default)) (fill (type none)))`);
+      } else {
+        lines.push(`      (rectangle (start ${-bodyWidth/2} ${bodyHeight/2}) (end ${bodyWidth/2} ${-bodyHeight/2}) (stroke (width 0.254) (type default)) (fill (type none)))`);
+      }
+      grouped.left.forEach((pin, i) => {
+        const baseY = (bodyHeight / 2) - ((i + 1) * (bodyHeight / (grouped.left.length + 1)));
+        const y = (baseY - (pin.offset || 0)).toFixed(2);
+        const thisLen = clampNumber(pin.length ?? pinLength, 0.25, 25, pinLength).toFixed(2);
+        const thisX = (-bodyWidth / 2 - Number(thisLen)).toFixed(2);
+        lines.push(`      (pin ${pin.type} line (at ${thisX} ${y} 0) (length ${thisLen}) (name "${pin.name}" (effects (font (size 0.8 0.8)))) (number "${pin.number}" (effects (font (size 0.8 0.8)))))`);
+      });
+      grouped.right.forEach((pin, i) => {
+        const baseY = (bodyHeight / 2) - ((i + 1) * (bodyHeight / (grouped.right.length + 1)));
+        const y = (baseY - (pin.offset || 0)).toFixed(2);
+        const thisLen = clampNumber(pin.length ?? pinLength, 0.25, 25, pinLength).toFixed(2);
+        const thisX = (bodyWidth / 2 + Number(thisLen)).toFixed(2);
+        lines.push(`      (pin ${pin.type} line (at ${thisX} ${y} 180) (length ${thisLen}) (name "${pin.name}" (effects (font (size 0.8 0.8)))) (number "${pin.number}" (effects (font (size 0.8 0.8)))))`);
+      });
+      grouped.top.forEach((pin, i) => {
+        const baseX = (-bodyWidth / 2) + ((i + 1) * (bodyWidth / (grouped.top.length + 1)));
+        const x = (baseX + (pin.offset || 0)).toFixed(2);
+        const thisLen = clampNumber(pin.length ?? pinLength, 0.25, 25, pinLength).toFixed(2);
+        const thisY = (bodyHeight / 2 + Number(thisLen)).toFixed(2);
+        lines.push(`      (pin ${pin.type} line (at ${x} ${thisY} 270) (length ${thisLen}) (name "${pin.name}" (effects (font (size 0.8 0.8)))) (number "${pin.number}" (effects (font (size 0.8 0.8)))))`);
+      });
+      grouped.bottom.forEach((pin, i) => {
+        const baseX = (-bodyWidth / 2) + ((i + 1) * (bodyWidth / (grouped.bottom.length + 1)));
+        const x = (baseX + (pin.offset || 0)).toFixed(2);
+        const thisLen = clampNumber(pin.length ?? pinLength, 0.25, 25, pinLength).toFixed(2);
+        const thisY = (-bodyHeight / 2 - Number(thisLen)).toFixed(2);
+        lines.push(`      (pin ${pin.type} line (at ${x} ${thisY} 90) (length ${thisLen}) (name "${pin.name}" (effects (font (size 0.8 0.8)))) (number "${pin.number}" (effects (font (size 0.8 0.8)))))`);
+      });
+      lines.push(`    )`);
+      lines.push(`  )`);
+      lines.push(`)`);
+      return lines.join('\n');
+    }
+    function exportSymbol() {
+      const blob = new Blob([buildKiCadSymbolText(state.symbol.name, state.symbol.reference, state.symbol.value, state.symbol.description, state.symbol.pins, {
+        shape: state.symbol.shape,
+        pinLength: state.symbol.pinLength,
+        bodyWidth: state.symbol.bodyWidth,
+        bodyHeight: state.symbol.bodyHeight,
+      })], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${state.symbol.name || 'symbol'}.kicad_sym`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  
+    /* INLINE FOOTPRINT VIEWER */
+    const fpv = {
+      canvas: null, ctx: null, dropzone: null, fileInput: null, fileNameEl: null, requestedFileEl: null,
+      libraryListEl: null, searchEl: null, summary1: null, summary2: null, summary3: null, statusEl: null,
+      fitBtn: null, resetBtn: null, loadSelectedBtn: null,
+      showPadsEl: null, showGraphicsEl: null, showHolesEl: null, showPadNumsEl: null, showTextEl: null, showGridEl: null,
+      model: { pads: [], graphics: [], texts: [], bounds: null, rawName: '' },
+      libraryFiles: [],
+      view: { scale: 20, offsetX: 0, offsetY: 0, dragging: false, lastX: 0, lastY: 0 },
+      initialized: false
+    };
+    function fpvInit() {
+      fpv.canvas = document.getElementById('fpvCanvas');
+      if (!fpv.canvas) return;
+      fpv.ctx = fpv.canvas.getContext('2d');
+      fpv.dropzone = document.getElementById('fpvDropzone');
+      fpv.fileInput = document.getElementById('fpvFileInput');
+      fpv.fileNameEl = document.getElementById('fpvFileName');
+      fpv.requestedFileEl = document.getElementById('fpvRequestedFile');
+      fpv.libraryListEl = document.getElementById('fpvLibraryList');
+      fpv.searchEl = document.getElementById('fpvSearch');
+      fpv.summary1 = document.getElementById('fpvSummary');
+      fpv.summary2 = document.getElementById('fpvSummary2');
+      fpv.summary3 = document.getElementById('fpvSummary3');
+      fpv.statusEl = document.getElementById('fpvStatus');
+      fpv.fitBtn = document.getElementById('fpvFitBtn');
+      fpv.resetBtn = document.getElementById('fpvResetBtn');
+      fpv.loadSelectedBtn = document.getElementById('fpvLoadSelectedBtn');
+      fpv.showPadsEl = document.getElementById('fpvShowPads');
+      fpv.showGraphicsEl = document.getElementById('fpvShowGraphics');
+      fpv.showHolesEl = document.getElementById('fpvShowHoles');
+      fpv.showPadNumsEl = document.getElementById('fpvShowPadNums');
+      fpv.showTextEl = document.getElementById('fpvShowText');
+      fpv.showGridEl = document.getElementById('fpvShowGrid');
+      fpvResizeCanvas();
+      window.addEventListener('resize', fpvResizeCanvas);
+      fpv.fileInput.addEventListener('change', e => fpvLoadInputFiles(e.target.files));
+      fpv.searchEl.addEventListener('input', e => fpvRenderLibraryList(e.target.value));
+      fpv.fitBtn.addEventListener('click', fpvFitView);
+      fpv.resetBtn.addEventListener('click', () => { fpv.view = { scale: 20, offsetX: 0, offsetY: 0, dragging: false, lastX: 0, lastY: 0 }; fpvFitView(); });
+      fpv.loadSelectedBtn.addEventListener('click', fpvTryLoadSelectedPart);
+      [fpv.showPadsEl, fpv.showGraphicsEl, fpv.showHolesEl, fpv.showPadNumsEl, fpv.showTextEl, fpv.showGridEl].forEach(el => el.addEventListener('change', fpvDraw));
+      fpv.canvas.addEventListener('mousedown', e => { fpv.view.dragging = true; fpv.view.lastX = e.clientX; fpv.view.lastY = e.clientY; fpv.canvas.classList.add('dragging'); });
+      window.addEventListener('mouseup', () => { fpv.view.dragging = false; fpv.canvas.classList.remove('dragging'); });
+      window.addEventListener('mousemove', e => { if (!fpv.view.dragging) return; fpv.view.offsetX += e.clientX - fpv.view.lastX; fpv.view.offsetY += e.clientY - fpv.view.lastY; fpv.view.lastX = e.clientX; fpv.view.lastY = e.clientY; fpvDraw(); });
+      fpv.canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const oldScale = fpv.view.scale;
+        const factor = e.deltaY < 0 ? 1.08 : 0.92;
+        const newScale = Math.max(2, Math.min(600, oldScale * factor));
+        const mx = e.offsetX, my = e.offsetY;
+        const worldX = (mx - fpv.canvas.clientWidth/2 - fpv.view.offsetX) / oldScale;
+        const worldY = -(my - fpv.canvas.clientHeight/2 - fpv.view.offsetY) / oldScale;
+        fpv.view.scale = newScale;
+        fpv.view.offsetX = mx - fpv.canvas.clientWidth/2 - worldX * newScale;
+        fpv.view.offsetY = my - fpv.canvas.clientHeight/2 + worldY * newScale;
+        fpvDraw();
+      }, { passive: false });
+      fpv.canvas.addEventListener('dblclick', fpvFitView);
+      fpv.dropzone.addEventListener('dragenter', e => { e.preventDefault(); e.stopPropagation(); fpv.dropzone.classList.add('dragover'); });
+      fpv.dropzone.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); fpv.dropzone.classList.add('dragover'); });
+      fpv.dropzone.addEventListener('dragleave', e => { e.preventDefault(); e.stopPropagation(); if (!fpv.dropzone.contains(e.relatedTarget)) fpv.dropzone.classList.remove('dragover'); });
+      fpv.dropzone.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); fpv.dropzone.classList.remove('dragover'); fpvLoadInputFiles(e.dataTransfer.files); });
+      fpv.initialized = true;
+      fpvUpdateRequested();
+      fpvDraw();
+    }
+    function fpvUpdateRequested() {
+      if (!fpv.requestedFileEl) return;
+      const selected = selectedPart();
+      fpv.requestedFileEl.textContent = selected?.footprintFile || 'NONE';
+    }
+    function fpvResizeCanvas() {
+      if (!fpv.canvas) return;
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      const rect = fpv.canvas.getBoundingClientRect();
+      fpv.canvas.width = Math.round(rect.width * dpr);
+      fpv.canvas.height = Math.round(rect.height * dpr);
+      fpv.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fpvDraw();
+    }
+    function fpvMmToScreen(x, y) {
+      return { x: fpv.canvas.clientWidth/2 + x*fpv.view.scale + fpv.view.offsetX, y: fpv.canvas.clientHeight/2 - y*fpv.view.scale + fpv.view.offsetY };
+    }
+    function fpvPickGridSpacing() { const options = [0.1,0.2,0.5,1,2,5,10]; for (const mm of options) if (mm * fpv.view.scale >= 14) return mm; return 10; }
+    function fpvDrawGrid() {
+      if (!fpv.showGridEl.checked) return;
+      const ctx = fpv.ctx;
+      const spacingMm = fpvPickGridSpacing();
+      const step = spacingMm * fpv.view.scale;
+      if (step < 8) return;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(170,178,200,0.26)';
+      ctx.lineWidth = 1;
+      const cx = fpv.canvas.clientWidth/2 + fpv.view.offsetX;
+      const cy = fpv.canvas.clientHeight/2 + fpv.view.offsetY;
+      const startX = ((-cx % step)+step)%step;
+      const startY = ((-cy % step)+step)%step;
+      for (let x = startX; x < fpv.canvas.clientWidth; x += step) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,fpv.canvas.clientHeight); ctx.stroke(); }
+      for (let y = startY; y < fpv.canvas.clientHeight; y += step) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(fpv.canvas.clientWidth,y); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(53,243,255,0.5)';
+      ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(fpv.canvas.clientWidth,cy); ctx.moveTo(cx,0); ctx.lineTo(cx,fpv.canvas.clientHeight); ctx.stroke();
+      ctx.restore();
+    }
+    function fpvSetLayerStyle(layer) { if (/CrtYd/.test(layer)) return { stroke:'#35f3ff' }; if (/Fab/.test(layer)) return { stroke:'#9a9a9a' }; if (/SilkS/.test(layer)) return { stroke:'#39ff14' }; return { stroke:'#7b8198' }; }
+    function fpvTransformPoint(p, at={x:0,y:0}, rot=0) { const r = (rot||0) * Math.PI / 180; return { x: p.x*Math.cos(r)-p.y*Math.sin(r)+(at?.x||0), y: p.x*Math.sin(r)+p.y*Math.cos(r)+(at?.y||0) }; }
+    function fpvRoundRect(ctx,x,y,w,h,r){ const radius=Math.max(0,Math.min(r,w/2,h/2)); ctx.beginPath(); ctx.moveTo(x+radius,y); ctx.arcTo(x+w,y,x+w,y+h,radius); ctx.arcTo(x+w,y+h,x,y+h,radius); ctx.arcTo(x,y+h,x,y,radius); ctx.arcTo(x,y,x+w,y,radius); ctx.closePath(); }
+    function fpvCircleFromPoints(p1,p2,p3){ const a=p2.x-p1.x,b=p2.y-p1.y,c=p3.x-p1.x,d=p3.y-p1.y,e=a*(p1.x+p2.x)+b*(p1.y+p2.y),f=c*(p1.x+p3.x)+d*(p1.y+p3.y),g=2*(a*(p3.y-p2.y)-b*(p3.x-p2.x)); if(Math.abs(g)<1e-6) return null; const cx=(d*e-b*f)/g, cy=(a*f-c*e)/g; return {x:cx,y:cy,r:Math.hypot(p1.x-cx,p1.y-cy)}; }
+    function fpvAngleBetween(a1,a2,a3){ const norm = a => (a + Math.PI*2) % (Math.PI*2); a1=norm(a1);a2=norm(a2);a3=norm(a3); if(a1<=a3) return a2>=a1&&a2<=a3; return a2>=a1||a2<=a3; }
+    function fpvDrawArcThroughPoints(s,m,e){ const ctx=fpv.ctx,p1=fpvMmToScreen(s.x,s.y),p2=fpvMmToScreen(m.x,m.y),p3=fpvMmToScreen(e.x,e.y); const circle=fpvCircleFromPoints(p1,p2,p3); if(!circle){ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p3.x,p3.y);ctx.stroke();return;} const a1=Math.atan2(p1.y-circle.y,p1.x-circle.x),a2=Math.atan2(p2.y-circle.y,p2.x-circle.x),a3=Math.atan2(p3.y-circle.y,p3.x-circle.x),ccw=fpvAngleBetween(a1,a2,a3); ctx.beginPath();ctx.arc(circle.x,circle.y,circle.r,a1,a3,!ccw);ctx.stroke(); }
+    function fpvDrawGraphic(g){ const ctx=fpv.ctx,style=fpvSetLayerStyle(g.layer||''); ctx.save(); ctx.strokeStyle=style.stroke; ctx.lineWidth=Math.max(1,(g.width||0.15)*fpv.view.scale); if(g.type==='line'){ const a=fpvTransformPoint(g.start,g.at,g.rot),b=fpvTransformPoint(g.end,g.at,g.rot),p1=fpvMmToScreen(a.x,a.y),p2=fpvMmToScreen(b.x,b.y); ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke(); } else if(g.type==='rect'){ const pts=[fpvTransformPoint({x:g.start.x,y:g.start.y},g.at,g.rot),fpvTransformPoint({x:g.end.x,y:g.start.y},g.at,g.rot),fpvTransformPoint({x:g.end.x,y:g.end.y},g.at,g.rot),fpvTransformPoint({x:g.start.x,y:g.end.y},g.at,g.rot)].map(p=>fpvMmToScreen(p.x,p.y)); ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y); for(let i=1;i<pts.length;i++) ctx.lineTo(pts[i].x,pts[i].y); ctx.closePath(); ctx.stroke(); } else if(g.type==='circle'){ const center=fpvTransformPoint(g.center,g.at,g.rot),end=fpvTransformPoint(g.end,g.at,g.rot),c=fpvMmToScreen(center.x,center.y),e=fpvMmToScreen(end.x,end.y); ctx.beginPath();ctx.arc(c.x,c.y,Math.hypot(e.x-c.x,e.y-c.y),0,Math.PI*2);ctx.stroke(); } else if(g.type==='arc'){ fpvDrawArcThroughPoints(fpvTransformPoint(g.start,g.at,g.rot), fpvTransformPoint(g.mid,g.at,g.rot), fpvTransformPoint(g.end,g.at,g.rot)); } ctx.restore(); }
+    function fpvDrawPad(pad){ const ctx=fpv.ctx,pos=fpvMmToScreen(pad.at.x,pad.at.y),rot=(pad.at.rot||0)*Math.PI/180,w=pad.size.x*fpv.view.scale,h=pad.size.y*fpv.view.scale,rr=Math.min(w,h)*(pad.roundrect_rratio||0.25)/2; ctx.save();ctx.translate(pos.x,pos.y);ctx.rotate(-rot);ctx.fillStyle='#d100d7';ctx.strokeStyle='#ff7cff';ctx.lineWidth=1; if(pad.shape==='circle'){ctx.beginPath();ctx.arc(0,0,w/2,0,Math.PI*2);ctx.fill();} else if(pad.shape==='oval'){fpvRoundRect(ctx,-w/2,-h/2,w,h,Math.min(w,h)/2);ctx.fill();} else if(pad.shape==='roundrect'){fpvRoundRect(ctx,-w/2,-h/2,w,h,rr);ctx.fill();} else {ctx.fillRect(-w/2,-h/2,w,h);} if(fpv.showHolesEl.checked&&pad.drill){ctx.fillStyle='#31364a'; if(pad.drill.shape==='oval'){const dw=pad.drill.size.x*fpv.view.scale,dh=pad.drill.size.y*fpv.view.scale;fpvRoundRect(ctx,-dw/2,-dh/2,dw,dh,Math.min(dw,dh)/2);ctx.fill();} else {ctx.beginPath();ctx.arc(0,0,(pad.drill.size.x*fpv.view.scale)/2,0,Math.PI*2);ctx.fill();}} if(fpv.showPadNumsEl.checked&&pad.name){ctx.rotate(rot);ctx.fillStyle='#ffd8ff';ctx.font=`${Math.max(14,Math.min(w,h)*0.55)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pad.name,0,0);} ctx.restore(); }
+    function fpvDrawText(item){ const ctx=fpv.ctx,pos=fpvMmToScreen(item.at.x,item.at.y),style=fpvSetLayerStyle(item.layer||''),rot=(item.at.rot||0)*Math.PI/180; ctx.save();ctx.translate(pos.x,pos.y);ctx.rotate(-rot);ctx.fillStyle=style.stroke;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${Math.max(14,(item.size||1)*fpv.view.scale*0.85)}px sans-serif`;ctx.fillText(item.text||'',0,0);ctx.restore(); }
+    function fpvDraw() {
+      if (!fpv.ctx) return;
+      fpv.ctx.clearRect(0, 0, fpv.canvas.clientWidth, fpv.canvas.clientHeight);
+      fpvDrawGrid();
+      if (fpv.showGraphicsEl.checked) for (const g of fpv.model.graphics) fpvDrawGraphic(g);
+      if (fpv.showPadsEl.checked) for (const pad of fpv.model.pads) fpvDrawPad(pad);
+      if (fpv.showTextEl.checked) for (const item of fpv.model.texts) fpvDrawText(item);
+      fpv.statusEl.innerHTML = `<div>ZOOM: ${fpv.view.scale.toFixed(2)} PX/MM</div><div>OFFSET: ${fpv.view.offsetX.toFixed(1)}, ${fpv.view.offsetY.toFixed(1)}</div>`;
+    }
+    function fpvTokenize(text){const tokens=[]; let i=0; while(i<text.length){const ch=text[i]; if(/\\s/.test(ch)){i++;continue;} if(ch==='('||ch===')'){tokens.push(ch);i++;continue;} if(ch==='\"'){let j=i+1,val=''; while(j<text.length){if(text[j]==='\\\\'&&j+1<text.length){val+=text[j+1];j+=2;continue;} if(text[j]==='\"') break; val+=text[j++];} tokens.push(val); i=j+1; continue;} let j=i; while(j<text.length&&!/\\s|\\(|\\)/.test(text[j])) j++; tokens.push(text.slice(i,j)); i=j;} return tokens;}
+    function fpvParseSExpr(tokens){let i=0; function parseList(){const list=[]; while(i<tokens.length){const tok=tokens[i++]; if(tok==='(') list.push(parseList()); else if(tok===')') return list; else list.push(tok);} return list;} if(tokens[i]==='('){i++; return parseList();} return [];}
+    function fpvNum(v,fallback=0){const n=parseFloat(v); return Number.isFinite(n)?n:fallback;}
+    function fpvGetChild(list,name){return list.find(x=>Array.isArray(x)&&x[0]===name);}
+    function fpvParseAt(node){return {x:fpvNum(node?.[1]),y:fpvNum(node?.[2]),rot:fpvNum(node?.[3])};}
+    function fpvParseXY(node){return {x:fpvNum(node?.[1]),y:fpvNum(node?.[2])};}
+    function fpvParseFootprint(text){ const ast=fpvParseSExpr(fpvTokenize(text)); const pads=[],graphics=[],texts=[]; let bounds={minX:Infinity,minY:Infinity,maxX:-Infinity,maxY:-Infinity}; function bump(x,y){bounds.minX=Math.min(bounds.minX,x);bounds.minY=Math.min(bounds.minY,y);bounds.maxX=Math.max(bounds.maxX,x);bounds.maxY=Math.max(bounds.maxY,y);} function walk(node,parentAt={x:0,y:0},parentRot=0){ if(!Array.isArray(node)||!node.length) return; const head=node[0]; if(head==='footprint'||head==='module'){const at=fpvParseAt(fpvGetChild(node,'at')); for(const child of node.slice(1)) walk(child,at,at.rot||0); return;} if(head==='pad'){const name=node[1]||'',shape=node[3]||'rect',at=fpvParseAt(fpvGetChild(node,'at')),size=fpvParseXY(fpvGetChild(node,'size')),drillNode=fpvGetChild(node,'drill'),rrNode=fpvGetChild(node,'roundrect_rratio'); let drill=null; if(drillNode){if(drillNode[1]==='oval') drill={shape:'oval',size:{x:fpvNum(drillNode[2]),y:fpvNum(drillNode[3])}}; else drill={shape:'circle',size:{x:fpvNum(drillNode[1]),y:fpvNum(drillNode[1])}};} const absAt=fpvTransformPoint({x:at.x,y:at.y},parentAt,parentRot), rot=(parentRot||0)+(at.rot||0); pads.push({name,shape,at:{...absAt,rot},size,drill,roundrect_rratio:fpvNum(rrNode?.[1],0.25)}); const hw=size.x/2,hh=size.y/2; [{x:-hw,y:-hh},{x:hw,y:-hh},{x:hw,y:hh},{x:-hw,y:hh}].map(p=>fpvTransformPoint(p,absAt,rot)).forEach(p=>bump(p.x,p.y)); return;} if(head==='fp_text'){const textValue=node[2]||'',at=fpvParseAt(fpvGetChild(node,'at')),layer=fpvGetChild(node,'layer')?.[1]||'',effects=fpvGetChild(node,'effects'),fontNode=effects?fpvGetChild(effects,'font'):null,sizeNode=fontNode?fpvGetChild(fontNode,'size'):null,absAt=fpvTransformPoint({x:at.x,y:at.y},parentAt,parentRot),rot=(parentRot||0)+(at.rot||0),size=sizeNode?Math.max(fpvNum(sizeNode[1],1),fpvNum(sizeNode[2],1)):1; texts.push({text:textValue,at:{...absAt,rot},layer,size}); bump(absAt.x,absAt.y); return;} if(head==='fp_line'){const start=fpvParseXY(fpvGetChild(node,'start')),end=fpvParseXY(fpvGetChild(node,'end')),stroke=fpvGetChild(node,'stroke'),width=stroke?fpvNum(fpvGetChild(stroke,'width')?.[1],0.15):fpvNum(fpvGetChild(node,'width')?.[1],0.15),layer=fpvGetChild(node,'layer')?.[1]||''; graphics.push({type:'line',start,end,width,layer,at:parentAt,rot:parentRot}); [fpvTransformPoint(start,parentAt,parentRot),fpvTransformPoint(end,parentAt,parentRot)].forEach(p=>bump(p.x,p.y)); return;} if(head==='fp_rect'){const start=fpvParseXY(fpvGetChild(node,'start')),end=fpvParseXY(fpvGetChild(node,'end')),stroke=fpvGetChild(node,'stroke'),width=stroke?fpvNum(fpvGetChild(stroke,'width')?.[1],0.15):fpvNum(fpvGetChild(node,'width')?.[1],0.15),layer=fpvGetChild(node,'layer')?.[1]||''; graphics.push({type:'rect',start,end,width,layer,at:parentAt,rot:parentRot}); [fpvTransformPoint(start,parentAt,parentRot),fpvTransformPoint(end,parentAt,parentRot),fpvTransformPoint({x:start.x,y:end.y},parentAt,parentRot),fpvTransformPoint({x:end.x,y:start.y},parentAt,parentRot)].forEach(p=>bump(p.x,p.y)); return;} if(head==='fp_circle'){const center=fpvParseXY(fpvGetChild(node,'center')),end=fpvParseXY(fpvGetChild(node,'end')),stroke=fpvGetChild(node,'stroke'),width=stroke?fpvNum(fpvGetChild(stroke,'width')?.[1],0.15):fpvNum(fpvGetChild(node,'width')?.[1],0.15),layer=fpvGetChild(node,'layer')?.[1]||''; graphics.push({type:'circle',center,end,width,layer,at:parentAt,rot:parentRot}); const c=fpvTransformPoint(center,parentAt,parentRot),e=fpvTransformPoint(end,parentAt,parentRot),r=Math.hypot(e.x-c.x,e.y-c.y); bump(c.x-r,c.y-r); bump(c.x+r,c.y+r); return;} if(head==='fp_arc'){const start=fpvParseXY(fpvGetChild(node,'start')),mid=fpvParseXY(fpvGetChild(node,'mid')),end=fpvParseXY(fpvGetChild(node,'end')),stroke=fpvGetChild(node,'stroke'),width=stroke?fpvNum(fpvGetChild(stroke,'width')?.[1],0.15):fpvNum(fpvGetChild(node,'width')?.[1],0.15),layer=fpvGetChild(node,'layer')?.[1]||''; graphics.push({type:'arc',start,mid,end,width,layer,at:parentAt,rot:parentRot}); [fpvTransformPoint(start,parentAt,parentRot),fpvTransformPoint(mid,parentAt,parentRot),fpvTransformPoint(end,parentAt,parentRot)].forEach(p=>bump(p.x,p.y)); return;} for(const child of node.slice(1)) walk(child,parentAt,parentRot);} walk(ast); if(!Number.isFinite(bounds.minX)) bounds=null; return {pads,graphics,texts,bounds,rawName:ast?.[1]||''};}
+    async function fpvLoadFile(file){const text=await file.text(); fpv.model=fpvParseFootprint(text); fpv.fileNameEl.textContent=file.name; fpv.summary1.textContent=`PADS: ${fpv.model.pads.length}`; fpv.summary2.textContent=`GRAPHICS: ${fpv.model.graphics.length}`; fpv.summary3.textContent=`TEXT: ${fpv.model.texts.length}`; fpvFitView();}
+    function fpvRenderLibraryList(filter=''){const q=filter.trim().toLowerCase(); const filtered=fpv.libraryFiles.filter(file=>file.name.toLowerCase().includes(q)); fpv.libraryListEl.innerHTML=''; for(const file of filtered){const btn=document.createElement('button'); btn.className='btn'; btn.style.width='100%'; btn.style.justifyContent='flex-start'; btn.textContent=file.name; btn.addEventListener('click',()=>fpvLoadFile(file)); fpv.libraryListEl.appendChild(btn);} if(!filtered.length){const empty=document.createElement('div'); empty.className='meta'; empty.textContent='NO MATCHING FOOTPRINTS'; fpv.libraryListEl.appendChild(empty);}}
+    async function fpvLoadInputFiles(fileList){const files=Array.from(fileList||[]).filter(file=>file.name.toLowerCase().endsWith('.kicad_mod')); if(!files.length) return; fpv.libraryFiles=files.sort((a,b)=>a.name.localeCompare(b.name)); fpvRenderLibraryList(); await fpvLoadFile(fpv.libraryFiles[0]);}
+    function fpvFitView(){if(!fpv.model.bounds){fpv.view.scale=20;fpv.view.offsetX=0;fpv.view.offsetY=0;fpvDraw();return;} const pad=30,width=Math.max(1,fpv.model.bounds.maxX-fpv.model.bounds.minX),height=Math.max(1,fpv.model.bounds.maxY-fpv.model.bounds.minY),sx=(fpv.canvas.clientWidth-pad*2)/width,sy=(fpv.canvas.clientHeight-pad*2)/height; fpv.view.scale=Math.max(4,Math.min(sx,sy)); const cx=(fpv.model.bounds.minX+fpv.model.bounds.maxX)/2,cy=(fpv.model.bounds.minY+fpv.model.bounds.maxY)/2; fpv.view.offsetX=-cx*fpv.view.scale; fpv.view.offsetY=cy*fpv.view.scale; fpvDraw();}
+    async function fpvTryLoadSelectedPart() {
+      const selected = selectedPart();
+      fpvUpdateRequested();
+      if (!selected?.footprintFile) { fpv.fileNameEl.textContent='NONE'; fpv.summary1.textContent='PADS: 0'; fpv.summary2.textContent='GRAPHICS: 0'; fpv.summary3.textContent='TEXT: 0'; return; }
+      if (window.location.protocol === 'file:') {
+        fpv.fileNameEl.textContent='OPEN FOOTPRINT / FOLDER';
+        fpv.summary1.textContent='PADS: 0';
+        fpv.summary2.textContent='GRAPHICS: 0';
+        fpv.summary3.textContent='TEXT: LOCAL FILE MODE';
+        return;
+      }
+      try {
+        const response = await fetch(selected.footprintFile);
+        if (!response.ok) throw new Error('FETCH FAILED');
+        const text = await response.text();
+        const virtualFile = new File([text], selected.footprintFile, { type: 'text/plain' });
+        await fpvLoadInputFiles([virtualFile]);
+      } catch (err) {
+        fpv.fileNameEl.textContent='MANUAL LOAD NEEDED';
+      }
+    }
+
+    /* INLINE STEP VIEWER */
+    const stv = { viewer:null,dropzone:null,fileInput:null,fileNameEl:null,requestedFileEl:null,summary1:null,summary2:null,summary3:null,loadingText:null,statusBox:null,cameraInfo:null,autoRotateEl:null,showEdgesEl:null,showGridEl:null,fitBtn:null,resetBtn:null,homeBtn:null,loadSelectedBtn:null,rotX:null,rotY:null,rotZ:null,rotXVal:null,rotYVal:null,rotZVal:null,scene:null,camera:null,renderer:null,controls:null,floorGrid:null,rootGroup:new THREE.Group(),occt:null,currentBounds:null,meshCount:0,triCount:0,initialized:false };
+    async function stvInit(){ stv.viewer=document.getElementById('stepViewerHost'); if(!stv.viewer||typeof THREE==='undefined') return; stv.dropzone=document.getElementById('stvDropzone'); stv.fileInput=document.getElementById('stvFileInput'); stv.fileNameEl=document.getElementById('stvFileName'); stv.requestedFileEl=document.getElementById('stvRequestedFile'); stv.summary1=document.getElementById('stvSummary'); stv.summary2=document.getElementById('stvSummary2'); stv.summary3=document.getElementById('stvSummary3'); stv.loadingText=document.getElementById('stvLoadingText'); stv.statusBox=document.getElementById('stvStatusBox'); stv.cameraInfo=document.getElementById('stvCameraInfo'); stv.autoRotateEl=document.getElementById('stvAutoRotate'); stv.showEdgesEl=document.getElementById('stvShowEdges'); stv.showGridEl=document.getElementById('stvShowGrid'); stv.fitBtn=document.getElementById('stvFitBtn'); stv.resetBtn=document.getElementById('stvResetBtn'); stv.homeBtn=document.getElementById('stvHomeBtn'); stv.loadSelectedBtn=document.getElementById('stvLoadSelectedBtn'); stv.rotX=document.getElementById('stvRotX'); stv.rotY=document.getElementById('stvRotY'); stv.rotZ=document.getElementById('stvRotZ'); stv.rotXVal=document.getElementById('stvRotXVal'); stv.rotYVal=document.getElementById('stvRotYVal'); stv.rotZVal=document.getElementById('stvRotZVal');
+      stv.scene=new THREE.Scene(); stv.scene.background=new THREE.Color(0x3a425d);
+      stv.camera=new THREE.PerspectiveCamera(45, stv.viewer.clientWidth/stv.viewer.clientHeight, 1.0, 100000.0);
+      stv.camera.position.set(5000,15000,10000); stv.camera.up.set(0,0,1); stv.camera.lookAt(new THREE.Vector3(0,0,0));
+      stv.renderer=new THREE.WebGLRenderer({antialias:true}); stv.renderer.setSize(stv.viewer.clientWidth,stv.viewer.clientHeight); stv.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); stv.viewer.appendChild(stv.renderer.domElement);
+      stv.controls=new THREE.OrbitControls(stv.camera, stv.renderer.domElement); stv.controls.enableDamping=true; stv.controls.dampingFactor=.08; stv.controls.autoRotate=false; stv.controls.autoRotateSpeed=1.6; stv.controls.screenSpacePanning=true;
+      stv.scene.add(new THREE.AmbientLight(0xb0b8c8,1.15));
+      const dl=new THREE.DirectionalLight(0xffffff,1.05); dl.position.set(12000,10000,14000); stv.scene.add(dl);
+      const dl2=new THREE.DirectionalLight(0x9fb4ff,0.55); dl2.position.set(-9000,-7000,9000); stv.scene.add(dl2);
+      stv.floorGrid=new THREE.GridHelper(20000,40,0x5f6b8c,0x4a546f); stv.floorGrid.rotation.x=Math.PI/2; stv.scene.add(stv.floorGrid);
+      stv.scene.add(new THREE.AxesHelper(3000)); stv.scene.add(stv.rootGroup);
+      stv.fileInput.addEventListener('change',e=>{const file=e.target.files&&e.target.files[0]; if(file) stvLoadStepFile(file);});
+      stv.autoRotateEl.addEventListener('change',()=>stv.controls.autoRotate=stv.autoRotateEl.checked);
+      stv.showEdgesEl.addEventListener('change',stvRebuildModelEdges);
+      stv.showGridEl.addEventListener('change',()=>stv.floorGrid.visible=stv.showGridEl.checked);
+      [stv.rotX,stv.rotY,stv.rotZ].forEach(el=>el.addEventListener('input',stvUpdateModelRotation));
+      stv.fitBtn.addEventListener('click',stvFitView); stv.resetBtn.addEventListener('click',stvResetView); stv.homeBtn.addEventListener('click',stvResetModelRotation); stv.loadSelectedBtn.addEventListener('click', stvTryLoadSelectedPart);
+      stv.dropzone.addEventListener('dragenter',e=>{e.preventDefault();e.stopPropagation();stv.dropzone.classList.add('dragover');}); stv.dropzone.addEventListener('dragover',e=>{e.preventDefault();e.stopPropagation();stv.dropzone.classList.add('dragover');}); stv.dropzone.addEventListener('dragleave',e=>{e.preventDefault();e.stopPropagation(); if(!stv.dropzone.contains(e.relatedTarget)) stv.dropzone.classList.remove('dragover');}); stv.dropzone.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation(); stv.dropzone.classList.remove('dragover'); const file=e.dataTransfer.files&&e.dataTransfer.files[0]; if(file) stvLoadStepFile(file);});
+      window.addEventListener('resize', stvOnResize);
+      stvSetLoading('LOADING PARSER...');
+      try { stv.occt = await occtimportjs(); stvSetLoading('READY'); stv.statusBox.textContent='PARSER READY. LOAD A STEP FILE.'; } catch(err) { stvSetLoading('FAILED'); stv.statusBox.textContent='FAILED TO LOAD STEP PARSER.'; }
+      stv.renderer.setAnimationLoop(()=>{ stv.controls.update(); stv.renderer.render(stv.scene,stv.camera); stvUpdateCameraInfo(); });
+      stv.initialized=true; stvOnResize(); stvUpdateRequested();
+    }
+    function stvUpdateRequested(){ if(!stv.requestedFileEl) return; const selected=selectedPart(); stv.requestedFileEl.textContent=selected?.stepFile||'NONE'; }
+    function stvSetLoading(text){ if(stv.loadingText) stv.loadingText.textContent=text; if(stv.summary3) stv.summary3.textContent='STATUS: ' + text; }
+    function stvUpdateSummary(){ stv.summary1.textContent='TRIANGLES: ' + stv.triCount.toLocaleString(); stv.summary2.textContent='MESHES: ' + stv.meshCount.toLocaleString(); stv.summary3.textContent='STATUS: READY'; }
+    function stvNormalizeStepColor(arr){ if(!Array.isArray(arr)||arr.length<3) return new THREE.Color(0xdfe6f3); const use255=arr[0]>1||arr[1]>1||arr[2]>1; const r=use255?arr[0]/255:arr[0], g=use255?arr[1]/255:arr[1], b=use255?arr[2]/255:arr[2]; return new THREE.Color(Math.max(0,Math.min(1,r)),Math.max(0,Math.min(1,g)),Math.max(0,Math.min(1,b))); }
+    function stvClearModel(){ stv.rootGroup.traverse(obj=>{ if(obj.isMesh){ obj.geometry&&obj.geometry.dispose(); if(Array.isArray(obj.material)) obj.material.forEach(m=>m.dispose&&m.dispose()); else obj.material&&obj.material.dispose&&obj.material.dispose(); } if(obj.isLineSegments){ obj.geometry&&obj.geometry.dispose(); obj.material&&obj.material.dispose&&obj.material.dispose(); } }); while(stv.rootGroup.children.length) stv.rootGroup.remove(stv.rootGroup.children[0]); stv.meshCount=0; stv.triCount=0; stv.currentBounds=null; }
+    function stvBuildMesh(geometryMesh, showEdges){ const geometry=new THREE.BufferGeometry(); if(!geometryMesh||!geometryMesh.attributes||!geometryMesh.attributes.position) return {mesh:null,edges:null}; geometry.setAttribute('position',new THREE.Float32BufferAttribute(geometryMesh.attributes.position.array,3)); if(geometryMesh.attributes.normal) geometry.setAttribute('normal',new THREE.Float32BufferAttribute(geometryMesh.attributes.normal.array,3)); else geometry.computeVertexNormals(); if(geometryMesh.index&&geometryMesh.index.array) geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from(geometryMesh.index.array),1)); geometry.name=geometryMesh.name||'STEP_MESH'; const outlineMaterial=new THREE.LineBasicMaterial({color:0x35f3ff}); const defaultMaterial=new THREE.MeshPhongMaterial({color: geometryMesh.color ? stvNormalizeStepColor(geometryMesh.color) : new THREE.Color(0xdfe6f3), specular:0x222222, shininess:18, side:THREE.DoubleSide}); let materials=[defaultMaterial]; const edges=showEdges?new THREE.Group():null; if(geometryMesh.brep_faces&&geometryMesh.brep_faces.length>0&&geometryMesh.index&&geometryMesh.index.array){ for(const faceColor of geometryMesh.brep_faces){ const color=faceColor.color?stvNormalizeStepColor(faceColor.color):defaultMaterial.color; materials.push(new THREE.MeshPhongMaterial({color,specular:0,side:THREE.DoubleSide})); } const index=Uint32Array.from(geometryMesh.index.array); const triangleCount=geometryMesh.index.array.length/3; let triangleIndex=0, faceColorGroupIndex=0; while(triangleIndex<triangleCount){ const firstIndex=triangleIndex; let lastIndex=null, materialIndex=null; if(faceColorGroupIndex>=geometryMesh.brep_faces.length){ lastIndex=triangleCount; materialIndex=0; } else if(triangleIndex<geometryMesh.brep_faces[faceColorGroupIndex].first){ lastIndex=geometryMesh.brep_faces[faceColorGroupIndex].first; materialIndex=0; } else { lastIndex=geometryMesh.brep_faces[faceColorGroupIndex].last+1; materialIndex=faceColorGroupIndex+1; faceColorGroupIndex++; } geometry.addGroup(firstIndex*3,(lastIndex-firstIndex)*3,materialIndex); triangleIndex=lastIndex; if(edges){ const innerGeometry=new THREE.BufferGeometry(); innerGeometry.setAttribute('position',geometry.attributes.position); if(geometry.attributes.normal) innerGeometry.setAttribute('normal',geometry.attributes.normal); innerGeometry.setIndex(new THREE.BufferAttribute(index.slice(firstIndex*3,lastIndex*3),1)); const innerEdgesGeometry=new THREE.EdgesGeometry(innerGeometry,180); edges.add(new THREE.LineSegments(innerEdgesGeometry,outlineMaterial)); } } } else if(edges){ const edgesGeometry=new THREE.EdgesGeometry(geometry,180); edges.add(new THREE.LineSegments(edgesGeometry,outlineMaterial)); } const mesh=new THREE.Mesh(geometry,materials.length>1?materials:materials[0]); if(edges) edges.renderOrder=mesh.renderOrder+1; return {mesh,edges}; }
+    function stvRebuildModelEdges(){ stv.rootGroup.traverse(obj=>{ if(obj.isLineSegments) obj.visible=stv.showEdgesEl.checked; }); }
+    function stvCountTriangles(group){ let total=0; group.traverse(obj=>{ if(!obj.isMesh||!obj.geometry) return; if(obj.geometry.index) total+=obj.geometry.index.count/3; else if(obj.geometry.attributes.position) total+=obj.geometry.attributes.position.count/3; }); return Math.round(total); }
+    function stvUpdateModelRotation(){ const x=THREE.Math.degToRad(Number(stv.rotX.value)), y=THREE.Math.degToRad(Number(stv.rotY.value)), z=THREE.Math.degToRad(Number(stv.rotZ.value)); stv.rootGroup.rotation.set(x,y,z); stv.rotXVal.textContent=stv.rotX.value+'°'; stv.rotYVal.textContent=stv.rotY.value+'°'; stv.rotZVal.textContent=stv.rotZ.value+'°'; }
+    function stvResetModelRotation(){ stv.rotX.value=0; stv.rotY.value=0; stv.rotZ.value=0; stvUpdateModelRotation(); }
+    function stvCenterModelToOrigin(){ const box=new THREE.Box3().setFromObject(stv.rootGroup); if(box.isEmpty()) return; const center=new THREE.Vector3(); const size=new THREE.Vector3(); box.getCenter(center); box.getSize(size); stv.rootGroup.position.sub(center); const maxDim=Math.max(size.x,size.y,size.z)||1; if(maxDim<0.5){ const boost=20; stv.rootGroup.scale.setScalar(boost); } stv.currentBounds=new THREE.Box3().setFromObject(stv.rootGroup); }
+    function stvFitView(){ stv.currentBounds=new THREE.Box3().setFromObject(stv.rootGroup); if(!stv.currentBounds||stv.currentBounds.isEmpty()) return; const center=new THREE.Vector3(); const size=new THREE.Vector3(); stv.currentBounds.getCenter(center); stv.currentBounds.getSize(size); const maxDim=Math.max(size.x,size.y,size.z)||1; const fitHeightDistance=maxDim/(2*Math.tan((Math.PI*stv.camera.fov)/360)); const distance=Math.max(fitHeightDistance*2.8,25); stv.camera.position.set(center.x+distance, center.y+distance, center.z+distance*0.95); stv.controls.target.copy(center); stv.controls.minDistance=Math.max(maxDim*0.02,0.5); stv.controls.maxDistance=Math.max(maxDim*40,500); stv.camera.near=Math.max(0.001,maxDim/5000); stv.camera.far=Math.max(5000,maxDim*200); stv.camera.updateProjectionMatrix(); stv.controls.update(); }
+    function stvResetView(){ stvFitView(); }
+    function stvUpdateCameraInfo(){ if(!stv.cameraInfo||!stv.controls||!stv.camera) return; const dist=stv.camera.position.distanceTo(stv.controls.target); stv.cameraInfo.innerHTML='<div>ZOOM: '+dist.toFixed(2)+'</div><div>CAMERA: '+stv.camera.position.x.toFixed(1)+', '+stv.camera.position.y.toFixed(1)+', '+stv.camera.position.z.toFixed(1)+'</div>'; }
+    function stvOnResize(){ if(!stv.camera||!stv.viewer||!stv.renderer) return; stv.camera.aspect=stv.viewer.clientWidth/stv.viewer.clientHeight; stv.camera.updateProjectionMatrix(); stv.renderer.setSize(stv.viewer.clientWidth,stv.viewer.clientHeight); }
+    async function stvLoadStepFile(file){
+      if(!stv.occt){ stv.statusBox.textContent='PARSER NOT READY YET.'; return; }
+      if(!/\\.(step|stp)$/i.test(file.name)){ stv.statusBox.textContent='THAT IS NOT A STEP FILE.'; return; }
+      stvSetLoading('IMPORTING...'); stv.statusBox.textContent='LOADING ' + file.name + ' ...'; stv.fileNameEl.textContent=file.name;
+      try{
+        stvClearModel();
+        const buffer = await file.arrayBuffer();
+        const result = stv.occt.ReadStepFile(new Uint8Array(buffer), null);
+        const group = new THREE.Group();
+        const meshes = result && result.meshes ? result.meshes : [];
+        for (const resultMesh of meshes) {
+          const built = stvBuildMesh(resultMesh, stv.showEdgesEl.checked);
+          if (built.mesh) group.add(built.mesh);
+          if (built.edges) group.add(built.edges);
+        }
+        stv.rootGroup.add(group);
+        stv.meshCount = meshes.length;
+        stv.triCount = stvCountTriangles(group);
+        stvResetModelRotation();
+        stvCenterModelToOrigin();
+        stvFitView();
+        stvUpdateSummary();
+        const boxAfterLoad = new THREE.Box3().setFromObject(stv.rootGroup);
+        const sizeAfterLoad = new THREE.Vector3();
+        boxAfterLoad.getSize(sizeAfterLoad);
+        stvSetLoading('READY');
+        stv.statusBox.textContent='LOADED ' + file.name + ' | SIZE: ' + sizeAfterLoad.x.toFixed(2) + ', ' + sizeAfterLoad.y.toFixed(2) + ', ' + sizeAfterLoad.z.toFixed(2);
+        setTimeout(stvOnResize, 0);
+      } catch(err) {
+        console.error(err);
+        stvSetLoading('FAILED');
+        stv.statusBox.textContent='FAILED TO IMPORT STEP FILE.';
+      }
+    }
+    async function stvTryLoadSelectedPart() {
+      const selected = selectedPart();
+      stvUpdateRequested();
+      if (!selected?.stepFile) { stv.fileNameEl.textContent='NONE'; stv.summary1.textContent='TRIANGLES: 0'; stv.summary2.textContent='MESHES: 0'; stv.summary3.textContent='STATUS: NO STEP FILE'; return; }
+      if (window.location.protocol === 'file:') {
+        stv.fileNameEl.textContent='OPEN STEP FILE';
+        stv.statusBox.textContent='LOCAL FILE MODE BLOCKS AUTO-LOAD. USE OPEN STEP FILE.';
+        return;
+      }
+      try {
+        const response = await fetch(selected.stepFile);
+        if (!response.ok) throw new Error('FETCH FAILED');
+        const blob = await response.blob();
+        const virtualFile = new File([blob], selected.stepFile, { type: 'application/octet-stream' });
+        await stvLoadStepFile(virtualFile);
+      } catch(err) {
+        console.error(err);
+        stv.fileNameEl.textContent='MANUAL LOAD NEEDED';
+        stv.statusBox.textContent='AUTO-LOAD FAILED. USE OPEN STEP FILE.';
+      }
+    }
+
+  </script>
+</body>
+</html>

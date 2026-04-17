@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KiCad Footprint Viewer Linked</title>
+  <style>
+    :root {
+      --bg: #31364a;
+      --panel: #25293a;
+      --panel-2: #2b3043;
+      --text: #e8eaed;
+      --muted: #aeb6c8;
+      --pad: #d100d7;
+      --pad-text: #ffd8ff;
+      --hole: #31364a;
+      --courtyard: #35f3ff;
+      --fab: #9a9a9a;
+      --silk: #39ff14;
+      --other: #7b8198;
+      --border: #454c63;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: grid; grid-template-columns: 320px 1fr; }
+    .sidebar { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border-right: 1px solid var(--border); padding: 18px; overflow: auto; }
+    .main { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 100vh; }
+    .toolbar { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); background: rgba(37, 41, 58, 0.95); position: sticky; top: 0; z-index: 2; }
+    .viewer-wrap { position: relative; overflow: hidden; background: var(--bg); min-height: 0; }
+    canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+    h1 { margin: 0 0 6px; font-size: 20px; line-height: 1.2; }
+    p, .meta { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0; }
+    .dropzone { margin-top: 14px; border: 1px dashed #5b647f; border-radius: 16px; padding: 16px; background: rgba(255,255,255,0.02); transition: 0.2s ease; }
+    .dropzone.dragover { border-color: var(--courtyard); background: rgba(53,243,255,0.08); }
+    .btn, label.btn { background: #2f3548; color: var(--text); border: 1px solid #46506a; border-radius: 12px; padding: 10px 12px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; user-select: none; }
+    .btn:hover { background: #39415a; }
+    input[type="file"] { display: none; }
+    .stack { display: grid; gap: 12px; }
+    .section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; font-size: 13px; }
+    .readout { display: grid; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 12px; }
+    .pill { font-size: 12px; padding: 5px 8px; border-radius: 999px; background: rgba(255,255,255,0.06); color: var(--muted); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hint { position: absolute; right: 12px; bottom: 12px; background: rgba(37,41,58,0.9); border: 1px solid var(--border); padding: 10px 12px; border-radius: 12px; color: var(--muted); font-size: 12px; max-width: 260px; }
+    #libraryList { display: grid; gap: 6px; max-height: 260px; overflow: auto; padding-right: 4px; }
+    #footprintSearch { width: 170px; background: #1e2332; color: #e8eaed; border: 1px solid #46506a; border-radius: 10px; padding: 8px 10px; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <h1>KiCad Footprint Viewer</h1>
+    <p>Open a <code>.kicad_mod</code> file or pass <code>?file=...</code> in the URL to auto-try loading a footprint from the current server folder.</p>
+    <div class="dropzone stack" id="dropzone">
+      <label class="btn" for="fileInput">OPEN FOOTPRINT / FOLDER</label>
+      <input id="fileInput" type="file" accept=".kicad_mod,.txt" multiple webkitdirectory directory />
+      <p>Use the button first. If you drag and drop, drop only into this box.</p>
+    </div>
+    <div class="section">
+      <div class="row"><span>FILE</span><span class="pill" id="fileName">NONE</span></div>
+      <div class="row"><span>REQUESTED</span><span class="pill" id="requestedFile">NONE</span></div>
+      <div class="readout" id="summary"><div>PADS: 0</div><div>GRAPHICS: 0</div><div>TEXT: 0</div></div>
+    </div>
+    <div class="section">
+      <div class="row"><label for="footprintSearch">SEARCH</label><input id="footprintSearch" type="text" placeholder="FILTER FOOTPRINTS" /></div>
+      <div id="libraryList"></div>
+    </div>
+    <div class="section">
+      <div class="row"><label for="showPads">SHOW PADS</label><input id="showPads" type="checkbox" checked /></div>
+      <div class="row"><label for="showGraphics">SHOW GRAPHICS</label><input id="showGraphics" type="checkbox" checked /></div>
+      <div class="row"><label for="showHoles">SHOW DRILLS</label><input id="showHoles" type="checkbox" checked /></div>
+      <div class="row"><label for="showPadNums">SHOW PAD NUMBERS</label><input id="showPadNums" type="checkbox" checked /></div>
+      <div class="row"><label for="showText">SHOW REF / VALUE</label><input id="showText" type="checkbox" checked /></div>
+      <div class="row"><label for="showGrid">SHOW GRID</label><input id="showGrid" type="checkbox" checked /></div>
+    </div>
+    <div class="section">
+      <button class="btn" id="fitBtn">FIT VIEW</button>
+      <button class="btn" id="resetBtn">RESET</button>
+      <div class="readout" id="status"><div>ZOOM: 1.00 PX/MM</div><div>OFFSET: 0.0, 0.0</div></div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="toolbar"><span class="pill">PAN: DRAG</span><span class="pill">ZOOM: MOUSE WHEEL</span><span class="pill">FIT: BUTTON OR DOUBLE CLICK</span></div>
+    <div class="viewer-wrap"><canvas id="canvas"></canvas><div class="hint">IF AUTO-LOAD FAILS, THE FILE IS NOT IN THE SAME SERVED FOLDER OR SUBPATH. USE OPEN FOOTPRINT / FOLDER.</div></div>
+  </main>
+<script>
+const canvas = document.getElementById('canvas'); const ctx = canvas.getContext('2d');
+const dropzone = document.getElementById('dropzone'); const fileInput = document.getElementById('fileInput');
+const fileNameEl = document.getElementById('fileName'); const requestedFileEl = document.getElementById('requestedFile');
+const libraryListEl = document.getElementById('libraryList'); const footprintSearchEl = document.getElementById('footprintSearch');
+const summaryEl = document.getElementById('summary'); const statusEl = document.getElementById('status');
+const fitBtn = document.getElementById('fitBtn'); const resetBtn = document.getElementById('resetBtn');
+const showPadsEl = document.getElementById('showPads'); const showGraphicsEl = document.getElementById('showGraphics'); const showHolesEl = document.getElementById('showHoles');
+const showPadNumsEl = document.getElementById('showPadNums'); const showTextEl = document.getElementById('showText'); const showGridEl = document.getElementById('showGrid');
+let model = { pads: [], graphics: [], texts: [], bounds: null, rawName: '' }; let libraryFiles = []; let view = { scale: 20, offsetX: 0, offsetY: 0, dragging: false, lastX: 0, lastY: 0 };
+function resizeCanvas(){const dpr=Math.max(1,window.devicePixelRatio||1);const rect=canvas.getBoundingClientRect();canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
+function mmToScreen(x,y){return {x:canvas.clientWidth/2+x*view.scale+view.offsetX,y:canvas.clientHeight/2-y*view.scale+view.offsetY};}
+function pickGridSpacing(){const options=[0.1,0.2,0.5,1,2,5,10];for(const mm of options) if(mm*view.scale>=14) return mm; return 10;}
+function drawGrid(){if(!showGridEl.checked) return; const spacingMm=pickGridSpacing(); const step=spacingMm*view.scale; if(step<8) return; ctx.save(); ctx.strokeStyle='rgba(170, 178, 200, 0.26)'; ctx.lineWidth=1; const cx=canvas.clientWidth/2+view.offsetX; const cy=canvas.clientHeight/2+view.offsetY; const startX=(( -cx % step)+step)%step; const startY=(( -cy % step)+step)%step; for(let x=startX;x<canvas.clientWidth;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.clientHeight);ctx.stroke();} for(let y=startY;y<canvas.clientHeight;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.clientWidth,y);ctx.stroke();} ctx.strokeStyle='rgba(53, 243, 255, 0.5)'; ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(canvas.clientWidth,cy); ctx.moveTo(cx,0); ctx.lineTo(cx,canvas.clientHeight); ctx.stroke(); ctx.restore();}
+function setLayerStyle(layer){if(/CrtYd/.test(layer)) return {stroke:'#35f3ff'}; if(/Fab/.test(layer)) return {stroke:'#9a9a9a'}; if(/SilkS/.test(layer)) return {stroke:'#39ff14'}; return {stroke:'#7b8198'};}
+function transformPoint(p,at={x:0,y:0},rot=0){const r=(rot||0)*Math.PI/180;const x=p.x*Math.cos(r)-p.y*Math.sin(r)+(at?.x||0);const y=p.x*Math.sin(r)+p.y*Math.cos(r)+(at?.y||0);return {x,y};}
+function roundRect(ctx,x,y,w,h,r){const radius=Math.max(0,Math.min(r,w/2,h/2));ctx.beginPath();ctx.moveTo(x+radius,y);ctx.arcTo(x+w,y,x+w,y+h,radius);ctx.arcTo(x+w,y+h,x,y+h,radius);ctx.arcTo(x,y+h,x,y,radius);ctx.arcTo(x,y,x+w,y,radius);ctx.closePath();}
+function circleFromPoints(p1,p2,p3){const a=p2.x-p1.x,b=p2.y-p1.y,c=p3.x-p1.x,d=p3.y-p1.y,e=a*(p1.x+p2.x)+b*(p1.y+p2.y),f=c*(p1.x+p3.x)+d*(p1.y+p3.y),g=2*(a*(p3.y-p2.y)-b*(p3.x-p2.x));if(Math.abs(g)<1e-6) return null; const cx=(d*e-b*f)/g, cy=(a*f-c*e)/g; return {x:cx,y:cy,r:Math.hypot(p1.x-cx,p1.y-cy)};}
+function angleBetween(a1,a2,a3){const norm=a=>(a+Math.PI*2)%(Math.PI*2); a1=norm(a1);a2=norm(a2);a3=norm(a3); if(a1<=a3) return a2>=a1&&a2<=a3; return a2>=a1||a2<=a3;}
+function drawArcThroughPoints(s,m,e){const p1=mmToScreen(s.x,s.y),p2=mmToScreen(m.x,m.y),p3=mmToScreen(e.x,e.y); const circle=circleFromPoints(p1,p2,p3); if(!circle){ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p3.x,p3.y);ctx.stroke();return;} const a1=Math.atan2(p1.y-circle.y,p1.x-circle.x),a2=Math.atan2(p2.y-circle.y,p2.x-circle.x),a3=Math.atan2(p3.y-circle.y,p3.x-circle.x),ccw=angleBetween(a1,a2,a3); ctx.beginPath();ctx.arc(circle.x,circle.y,circle.r,a1,a3,!ccw);ctx.stroke();}
+function drawGraphic(g){const style=setLayerStyle(g.layer||'');ctx.save();ctx.strokeStyle=style.stroke;ctx.lineWidth=Math.max(1,(g.width||0.15)*view.scale); if(g.type==='line'){const a=transformPoint(g.start,g.at,g.rot),b=transformPoint(g.end,g.at,g.rot);const p1=mmToScreen(a.x,a.y),p2=mmToScreen(b.x,b.y);ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();} else if(g.type==='rect'){const pts=[transformPoint({x:g.start.x,y:g.start.y},g.at,g.rot),transformPoint({x:g.end.x,y:g.start.y},g.at,g.rot),transformPoint({x:g.end.x,y:g.end.y},g.at,g.rot),transformPoint({x:g.start.x,y:g.end.y},g.at,g.rot)].map(p=>mmToScreen(p.x,p.y));ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();ctx.stroke();} else if(g.type==='circle'){const center=transformPoint(g.center,g.at,g.rot),end=transformPoint(g.end,g.at,g.rot);const c=mmToScreen(center.x,center.y),e=mmToScreen(end.x,end.y);ctx.beginPath();ctx.arc(c.x,c.y,Math.hypot(e.x-c.x,e.y-c.y),0,Math.PI*2);ctx.stroke();} else if(g.type==='arc'){drawArcThroughPoints(transformPoint(g.start,g.at,g.rot),transformPoint(g.mid,g.at,g.rot),transformPoint(g.end,g.at,g.rot));} ctx.restore();}
+function drawPad(pad){const pos=mmToScreen(pad.at.x,pad.at.y),rot=(pad.at.rot||0)*Math.PI/180,w=pad.size.x*view.scale,h=pad.size.y*view.scale,rr=Math.min(w,h)*(pad.roundrect_rratio||0.25)/2; ctx.save();ctx.translate(pos.x,pos.y);ctx.rotate(-rot);ctx.fillStyle='#d100d7';ctx.strokeStyle='#ff7cff';ctx.lineWidth=1; if(pad.shape==='circle'){ctx.beginPath();ctx.arc(0,0,w/2,0,Math.PI*2);ctx.fill();} else if(pad.shape==='oval'){roundRect(ctx,-w/2,-h/2,w,h,Math.min(w,h)/2);ctx.fill();} else if(pad.shape==='roundrect'){roundRect(ctx,-w/2,-h/2,w,h,rr);ctx.fill();} else {ctx.fillRect(-w/2,-h/2,w,h);} if(showHolesEl.checked&&pad.drill){ctx.fillStyle='#31364a'; if(pad.drill.shape==='oval'){const dw=pad.drill.size.x*view.scale,dh=pad.drill.size.y*view.scale;roundRect(ctx,-dw/2,-dh/2,dw,dh,Math.min(dw,dh)/2);ctx.fill();} else {ctx.beginPath();ctx.arc(0,0,(pad.drill.size.x*view.scale)/2,0,Math.PI*2);ctx.fill();}} if(showPadNumsEl.checked&&pad.name){ctx.rotate(rot);ctx.fillStyle='#ffd8ff';ctx.font=`${Math.max(14,Math.min(w,h)*0.55)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pad.name,0,0);} ctx.restore();}
+function drawText(item){const pos=mmToScreen(item.at.x,item.at.y),style=setLayerStyle(item.layer||''),rot=(item.at.rot||0)*Math.PI/180;ctx.save();ctx.translate(pos.x,pos.y);ctx.rotate(-rot);ctx.fillStyle=style.stroke;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${Math.max(14,(item.size||1)*view.scale*0.85)}px sans-serif`;ctx.fillText(item.text||'',0,0);ctx.restore();}
+function draw(){ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);drawGrid(); if(showGraphicsEl.checked) for(const g of model.graphics) drawGraphic(g); if(showPadsEl.checked) for(const pad of model.pads) drawPad(pad); if(showTextEl.checked) for(const item of model.texts) drawText(item); updateStatus();}
+function updateStatus(){statusEl.innerHTML=`<div>ZOOM: ${view.scale.toFixed(2)} PX/MM</div><div>OFFSET: ${view.offsetX.toFixed(1)}, ${view.offsetY.toFixed(1)}</div>`;}
+function tokenize(text){const tokens=[]; let i=0; while(i<text.length){const ch=text[i]; if(/\s/.test(ch)){i++;continue;} if(ch==='('||ch===')'){tokens.push(ch);i++;continue;} if(ch==='"'){let j=i+1,val=''; while(j<text.length){if(text[j]==='\\'&&j+1<text.length){val+=text[j+1];j+=2;continue;} if(text[j]==='"') break; val+=text[j++];} tokens.push(val); i=j+1; continue;} let j=i; while(j<text.length&&!/\s|\(|\)/.test(text[j])) j++; tokens.push(text.slice(i,j)); i=j;} return tokens;}
+function parseSExpr(tokens){let i=0; function parseList(){const list=[]; while(i<tokens.length){const tok=tokens[i++]; if(tok==='(') list.push(parseList()); else if(tok===')') return list; else list.push(tok);} return list;} if(tokens[i]==='('){i++; return parseList();} return [];}
+function num(v,fallback=0){const n=parseFloat(v); return Number.isFinite(n)?n:fallback;}
+function getChild(list,name){return list.find(x=>Array.isArray(x)&&x[0]===name);}
+function parseAt(node){return {x:num(node?.[1]),y:num(node?.[2]),rot:num(node?.[3])};}
+function parseXY(node){return {x:num(node?.[1]),y:num(node?.[2])};}
+function parseFootprint(text){const ast=parseSExpr(tokenize(text)); const pads=[],graphics=[],texts=[]; let bounds={minX:Infinity,minY:Infinity,maxX:-Infinity,maxY:-Infinity}; function bump(x,y){bounds.minX=Math.min(bounds.minX,x);bounds.minY=Math.min(bounds.minY,y);bounds.maxX=Math.max(bounds.maxX,x);bounds.maxY=Math.max(bounds.maxY,y);} function walk(node,parentAt={x:0,y:0},parentRot=0){if(!Array.isArray(node)||!node.length) return; const head=node[0]; if(head==='footprint'||head==='module'){const at=parseAt(getChild(node,'at')); for(const child of node.slice(1)) walk(child,at,at.rot||0); return;} if(head==='pad'){const name=node[1]||'',shape=node[3]||'rect',at=parseAt(getChild(node,'at')),size=parseXY(getChild(node,'size')),drillNode=getChild(node,'drill'),rrNode=getChild(node,'roundrect_rratio'); let drill=null; if(drillNode){if(drillNode[1]==='oval') drill={shape:'oval',size:{x:num(drillNode[2]),y:num(drillNode[3])}}; else drill={shape:'circle',size:{x:num(drillNode[1]),y:num(drillNode[1])}};} const absAt=transformPoint({x:at.x,y:at.y},parentAt,parentRot), rot=(parentRot||0)+(at.rot||0); pads.push({name,shape,at:{...absAt,rot},size,drill,roundrect_rratio:num(rrNode?.[1],0.25)}); const hw=size.x/2,hh=size.y/2; [{x:-hw,y:-hh},{x:hw,y:-hh},{x:hw,y:hh},{x:-hw,y:hh}].map(p=>transformPoint(p,absAt,rot)).forEach(p=>bump(p.x,p.y)); return;} if(head==='fp_text'){const textValue=node[2]||'',at=parseAt(getChild(node,'at')),layer=getChild(node,'layer')?.[1]||'',effects=getChild(node,'effects'),fontNode=effects?getChild(effects,'font'):null,sizeNode=fontNode?getChild(fontNode,'size'):null,absAt=transformPoint({x:at.x,y:at.y},parentAt,parentRot),rot=(parentRot||0)+(at.rot||0),size=sizeNode?Math.max(num(sizeNode[1],1),num(sizeNode[2],1)):1; texts.push({text:textValue,at:{...absAt,rot},layer,size}); bump(absAt.x,absAt.y); return;} if(head==='fp_line'){const start=parseXY(getChild(node,'start')),end=parseXY(getChild(node,'end')),stroke=getChild(node,'stroke'),width=stroke?num(getChild(stroke,'width')?.[1],0.15):num(getChild(node,'width')?.[1],0.15),layer=getChild(node,'layer')?.[1]||''; graphics.push({type:'line',start,end,width,layer,at:parentAt,rot:parentRot}); [transformPoint(start,parentAt,parentRot),transformPoint(end,parentAt,parentRot)].forEach(p=>bump(p.x,p.y)); return;} if(head==='fp_rect'){const start=parseXY(getChild(node,'start')),end=parseXY(getChild(node,'end')),stroke=getChild(node,'stroke'),width=stroke?num(getChild(stroke,'width')?.[1],0.15):num(getChild(node,'width')?.[1],0.15),layer=getChild(node,'layer')?.[1]||''; graphics.push({type:'rect',start,end,width,layer,at:parentAt,rot:parentRot}); [transformPoint(start,parentAt,parentRot),transformPoint(end,parentAt,parentRot),transformPoint({x:start.x,y:end.y},parentAt,parentRot),transformPoint({x:end.x,y:start.y},parentAt,parentRot)].forEach(p=>bump(p.x,p.y)); return;} if(head==='fp_circle'){const center=parseXY(getChild(node,'center')),end=parseXY(getChild(node,'end')),stroke=getChild(node,'stroke'),width=stroke?num(getChild(stroke,'width')?.[1],0.15):num(getChild(node,'width')?.[1],0.15),layer=getChild(node,'layer')?.[1]||''; graphics.push({type:'circle',center,end,width,layer,at:parentAt,rot:parentRot}); const c=transformPoint(center,parentAt,parentRot),e=transformPoint(end,parentAt,parentRot),r=Math.hypot(e.x-c.x,e.y-c.y); bump(c.x-r,c.y-r); bump(c.x+r,c.y+r); return;} if(head==='fp_arc'){const start=parseXY(getChild(node,'start')),mid=parseXY(getChild(node,'mid')),end=parseXY(getChild(node,'end')),stroke=getChild(node,'stroke'),width=stroke?num(getChild(stroke,'width')?.[1],0.15):num(getChild(node,'width')?.[1],0.15),layer=getChild(node,'layer')?.[1]||''; graphics.push({type:'arc',start,mid,end,width,layer,at:parentAt,rot:parentRot}); [transformPoint(start,parentAt,parentRot),transformPoint(mid,parentAt,parentRot),transformPoint(end,parentAt,parentRot)].forEach(p=>bump(p.x,p.y)); return;} for(const child of node.slice(1)) walk(child,parentAt,parentRot);} walk(ast); if(!Number.isFinite(bounds.minX)) bounds=null; return {pads,graphics,texts,bounds,rawName:ast?.[1]||''};}
+async function loadFile(file){const text=await file.text(); model=parseFootprint(text); fileNameEl.textContent=file.name; summaryEl.innerHTML=`<div>PADS: ${model.pads.length}</div><div>GRAPHICS: ${model.graphics.length}</div><div>TEXT: ${model.texts.length}</div>`; fitView();}
+function renderLibraryList(filter=''){const q=filter.trim().toLowerCase(); const filtered=libraryFiles.filter(file=>file.name.toLowerCase().includes(q)); libraryListEl.innerHTML=''; for(const file of filtered){const btn=document.createElement('button'); btn.className='btn'; btn.style.width='100%'; btn.style.justifyContent='flex-start'; btn.textContent=file.name; btn.addEventListener('click',()=>loadFile(file)); libraryListEl.appendChild(btn);} if(!filtered.length){const empty=document.createElement('div'); empty.className='meta'; empty.textContent='NO MATCHING FOOTPRINTS'; libraryListEl.appendChild(empty);}}
+async function loadInputFiles(fileList){const files=Array.from(fileList||[]).filter(file=>file.name.toLowerCase().endsWith('.kicad_mod')); if(!files.length) return; libraryFiles=files.sort((a,b)=>a.name.localeCompare(b.name)); renderLibraryList(); await loadFile(libraryFiles[0]);}
+function fitView(){if(!model.bounds){view.scale=20;view.offsetX=0;view.offsetY=0;draw();return;} const pad=30,width=Math.max(1,model.bounds.maxX-model.bounds.minX),height=Math.max(1,model.bounds.maxY-model.bounds.minY),sx=(canvas.clientWidth-pad*2)/width,sy=(canvas.clientHeight-pad*2)/height; view.scale=Math.max(4,Math.min(sx,sy)); const cx=(model.bounds.minX+model.bounds.maxX)/2,cy=(model.bounds.minY+model.bounds.maxY)/2; view.offsetX=-cx*view.scale; view.offsetY=cy*view.scale; draw();}
+async function tryAutoLoadFromQuery(){const params=new URLSearchParams(window.location.search); const requestedFile=params.get('file')||''; const requestedPart=params.get('part')||''; requestedFileEl.textContent=requestedFile||'NONE'; if(requestedPart) document.title=`FOOTPRINT VIEWER - ${requestedPart}`; if(!requestedFile) return; try{const response=await fetch(requestedFile); if(!response.ok) throw new Error('FETCH FAILED'); const text=await response.text(); const virtualFile=new File([text], requestedFile, {type:'text/plain'}); await loadInputFiles([virtualFile]);}catch{fileNameEl.textContent='MANUAL LOAD NEEDED';}}
+window.addEventListener('dragenter',e=>e.preventDefault()); window.addEventListener('dragover',e=>e.preventDefault()); window.addEventListener('drop',e=>{if(!dropzone.contains(e.target)) e.preventDefault();}); document.addEventListener('dragover',e=>e.preventDefault()); document.addEventListener('drop',e=>{if(!dropzone.contains(e.target)) e.preventDefault();});
+dropzone.addEventListener('dragenter',e=>{e.preventDefault();e.stopPropagation();dropzone.classList.add('dragover');}); dropzone.addEventListener('dragover',e=>{e.preventDefault();e.stopPropagation();dropzone.classList.add('dragover');}); dropzone.addEventListener('dragleave',e=>{e.preventDefault();e.stopPropagation(); if(!dropzone.contains(e.relatedTarget)) dropzone.classList.remove('dragover');}); dropzone.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();dropzone.classList.remove('dragover'); loadInputFiles(e.dataTransfer.files);});
+fileInput.addEventListener('change',e=>loadInputFiles(e.target.files)); footprintSearchEl.addEventListener('input',e=>renderLibraryList(e.target.value)); fitBtn.addEventListener('click',fitView); resetBtn.addEventListener('click',()=>{view={scale:20,offsetX:0,offsetY:0,dragging:false,lastX:0,lastY:0}; fitView();}); [showPadsEl,showGraphicsEl,showHolesEl,showPadNumsEl,showTextEl,showGridEl].forEach(el=>el.addEventListener('change',draw));
+canvas.addEventListener('mousedown',e=>{view.dragging=true;view.lastX=e.clientX;view.lastY=e.clientY;canvas.classList.add('dragging');}); window.addEventListener('mouseup',()=>{view.dragging=false;canvas.classList.remove('dragging');}); window.addEventListener('mousemove',e=>{if(!view.dragging) return; view.offsetX+=e.clientX-view.lastX; view.offsetY+=e.clientY-view.lastY; view.lastX=e.clientX; view.lastY=e.clientY; draw();}); canvas.addEventListener('wheel',e=>{e.preventDefault(); const oldScale=view.scale,factor=e.deltaY<0?1.08:0.92,newScale=Math.max(2,Math.min(600,oldScale*factor)),mx=e.offsetX,my=e.offsetY,worldX=(mx-canvas.clientWidth/2-view.offsetX)/oldScale,worldY=-(my-canvas.clientHeight/2-view.offsetY)/oldScale; view.scale=newScale; view.offsetX=mx-canvas.clientWidth/2-worldX*newScale; view.offsetY=my-canvas.clientHeight/2+worldY*newScale; draw();},{passive:false}); canvas.addEventListener('dblclick',fitView); window.addEventListener('resize',resizeCanvas); resizeCanvas(); tryAutoLoadFromQuery();
+</script>
+</body>
+</html>
